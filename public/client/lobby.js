@@ -369,7 +369,7 @@
           ? `<span class="opt">Strecke ${edit ? `<button type="button" class="pick" data-track>${esc(TRACKS[rs.track] || TRACKS.coast)}</button>` : `<b>${esc(TRACKS[rs.track] || TRACKS.coast)}</b>`}</span><span class="opt">Runden <b class="num">${rs.laps || 3}</b>${edit ? `<button type="button" data-laps="-1" aria-label="Eine Runde weniger" ${(rs.laps || 3) <= 1 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-laps="1" aria-label="Eine Runde mehr" ${(rs.laps || 3) >= 5 ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`
           : g.id === "sizeup"
           ? `<span class="opt">Paare <b class="num">5</b></span><span class="opt">${room.players.length > 1 ? "Tageschallenge" : "Training"}</span>`
-          : g.id === "stack"
+          : g.id === "stack" || g.id === "typing"
           ? ""
           : `<span class="opt">Runden <b class="num">7</b></span>`;
       opts = `<span class="opt">${esc(g.minutes)}</span>${rounds}<span class="opt">Steuerung <b>${matchMedia("(pointer:coarse)").matches ? "Touch" : esc(g.controls)}</b></span>

@@ -201,17 +201,22 @@ const GAMES = {
     controls:
       "Wort tippen, mit Leertaste / Enter abschicken · Großschreibung beachten",
     init(ids) {
+      // Eigene kurze Geschichten, etwa 30 Wörter: bei 40 Wörtern pro Minute knapp in 45 s zu schaffen
       const texts = [
-        "Heute wird die Lobby zur Arcade und aus Freunden werden Rivalen Wir fahren über wilde Hügel sammeln bunte Punkte und lachen bis der letzte Button glüht Die nächste Runde gehört dir",
-        "Der kleine Pixel fliegt durch die Nacht Hinter ihm leuchten Schlangen vor ihm wartet das Ziel Ein guter Reflex und ein schnelles Wort machen aus einer normalen Pause einen großartigen Spieleabend",
-        "Acht Kumpels ein geheimer Code und jede Menge Chaos Wer bleibt ruhig wenn die Lampe grün wird Wer rettet das Auto am steilen Berg Am Ende zählt der Spaß an jeder Runde",
+        "Heute wird die Lobby zur Arcade und aus Freunden werden Rivalen. Wir fahren über wilde Hügel, sammeln bunte Punkte und lachen, bis der letzte Knopf glüht. Die nächste Runde gehört dir.",
+        "Der kleine Pixel fliegt durch die Nacht. Hinter ihm leuchten Sterne, vor ihm wartet das Ziel. Ein guter Reflex und ein schnelles Wort machen aus einer Pause einen großartigen Abend.",
+        "Acht Leute, ein geheimer Code und jede Menge Chaos. Wer bleibt ruhig, wenn die Lampe grün wird? Wer rettet die Seifenkiste am steilen Berg? Am Ende zählt der Spaß.",
+        "Oma Hilde backt jeden Sonntag einen Kuchen, der so hoch ist wie ein Turm. Niemand weiß, wie sie das schafft. Sie sagt nur: Geduld, Butter und ein bisschen Glück.",
+        "Im Keller wohnt ein Staubsauger, der nachts Lieder summt. Die Katze hat Angst vor ihm, der Hund findet ihn wunderbar. Nur der Goldfisch tut so, als hätte er nichts gehört.",
+        "Montag früh, der Bus ist voll und der Kaffee leer. Neben mir liest jemand ein Buch über Pinguine. Ich lese heimlich mit und verpasse fast meine Haltestelle.",
+        "Ein Ballon steigt über den Marktplatz. Kinder zeigen nach oben, ein Hund bellt, ein Bäcker winkt mit einem Brot. Der Ballon kümmert sich um nichts und fliegt einfach weiter.",
       ];
       return {
         words: texts[randInt(0, texts.length - 1)].split(" "),
         players: Object.fromEntries(
           ids.map((id) => [
             id,
-            { index: 0, chars: 0, last: 0, finishedAt: null },
+            { index: 0, chars: 0, last: 0, finishedAt: null, errors: 0 },
           ]),
         ),
       };
@@ -220,8 +225,12 @@ const GAMES = {
     input(g, id, input, now, round) {
       const p = g.players[id],
         word = g.words[p.index];
-      if (!word || typeof input.word !== "string" || input.word !== word)
+      if (!word || typeof input.word !== "string") return false;
+      if (input.word !== word) {
+        // Abgeschickt, aber falsch: zählt als Tippfehler, das Wort bleibt stehen
+        if (input.word.length) p.errors = Math.min(999, p.errors + 1);
         return false;
+      }
       if (now - (p.last || round.startsAt) < word.length * 30) return false;
       p.index++;
       p.chars += word.length;
@@ -232,11 +241,17 @@ const GAMES = {
     tick: (g) => Object.values(g.players).some((p) => p.finishedAt !== null),
     view: (g) => ({
       players: Object.fromEntries(
-        Object.entries(g.players).map(([id, p]) => [id, { index: p.index }]),
+        Object.entries(g.players).map(([id, p]) => [
+          id,
+          { index: p.index, chars: p.chars, errors: p.errors, finishedAt: p.finishedAt },
+        ]),
       ),
     }),
     score: (g, id) => g.players[id].index,
-    detail: (g, id) => `${g.players[id].index} / ${g.words.length} Wörter`,
+    detail: (g, id) => {
+      const p = g.players[id];
+      return `${p.index} / ${g.words.length} Wörter${p.errors ? " · " + p.errors + " Tippfehler" : ""}`;
+    },
   },
   pong: {
     title: "Pong Rallye",

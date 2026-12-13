@@ -759,3 +759,56 @@ html.dlg-lock,html.dlg-lock body{overflow:hidden!important}
 @keyframes kwind{to{translate:calc(-50% + 6px) 0}}
 @media (max-width:560px){.khud{left:118px;gap:10px}.krivals{width:140px;top:52px}.kh b{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.kpop.show{animation-duration:.01s;opacity:1}.stackg.windy .kwind{animation:none}}
+
+/* ---------- Tastenfieber ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.typing{background:radial-gradient(120% 90% at 50% 0%,#47302a 0%,#2a1d18 62%,#1f1612 100%);color:var(--cream);overflow:auto;flex-direction:column;align-items:center}
+body.in-game .typing.on{display:flex}
+.typing{touch-action:auto}
+.thud{display:flex;align-items:center;gap:14px;width:min(780px,calc(100% - 32px));padding:16px 0 0 112px}
+.tstat{display:flex;flex-direction:column;line-height:1.1}
+.tstat.r{text-align:right}
+.tstat b{font:600 22px "IBM Plex Mono";font-variant-numeric:tabular-nums}
+.tstat small{font:600 11px "IBM Plex Mono";letter-spacing:.08em;text-transform:uppercase;color:var(--on-table)}
+.ttime{flex:1;height:8px;border-radius:99px;background:rgb(255 248 236/.12);overflow:hidden}
+.ttime i{display:block;height:100%;background:var(--cream);transform-origin:left;border-radius:inherit}
+.tlanes{list-style:none;margin:18px 0 0;padding:0;width:min(780px,calc(100% - 32px));display:flex;flex-direction:column;gap:4px}
+.tlanes li{display:grid;grid-template-columns:86px 1fr 30px;align-items:center;gap:10px;font-size:13px}
+.tlanes li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--on-table)}
+.tlanes li.me b{color:var(--cream)}
+.tlanes em{font:600 14px "IBM Plex Mono";font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.track{position:relative;height:34px;border-radius:10px;background:repeating-linear-gradient(90deg,rgb(255 248 236/.07) 0 2px,transparent 2px 22px),rgb(255 248 236/.05)}
+.track .trail{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;width:calc(var(--k,0) * (100% - 30px) + 10px);background:var(--c);border-radius:2px;opacity:.55;transition:width .35s ease-out}
+.track .runner{position:absolute;top:2px;left:calc(var(--k,0) * (100% - 30px));transition:left .35s ease-out}
+.tlanes li:not(.won) .runner svg{animation:trun .5s ease-in-out infinite alternate}
+@keyframes trun{to{translate:0 -2px}}
+.track .flag{position:absolute;right:6px;top:6px;width:4px;height:22px;background:repeating-linear-gradient(#f4ead8 0 5px,#2a1d18 5px 10px);border-radius:1px}
+.tlanes li.won .runner{animation:twon .6s ease-out}
+@keyframes twon{40%{translate:0 -8px}}
+.tpaper{position:relative;margin-top:18px;width:min(780px,calc(100% - 32px));padding:10px 26px;border-radius:20px;background:#f4ead8;color:#3b2c24;box-shadow:0 14px 40px rgb(0 0 0/.35)}
+.tscroll{max-height:min(46vh,330px);overflow:auto;padding:12px 0;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.ttext{margin:0;font:500 clamp(19px,2.6vw,25px)/1.9 "IBM Plex Mono";word-spacing:.08em;overflow-wrap:break-word}
+.ttext .w{position:relative;border-radius:5px;padding:1px 1px;transition:color .2s}
+.ttext .w.done{color:#a8957f}
+.ttext .w.cur{background:rgb(232 102 44/.12);color:#3b2c24}
+.ttext .w.cur .ok{color:#2f7d5b}
+.ttext .w.cur .bad{color:#fff;background:#c2412b;border-radius:3px}
+.ttext .caret{display:inline-block;width:2px;height:1.05em;margin:0 -1px;vertical-align:-.15em;background:#e8662c;animation:tcaret 1s steps(1) infinite}
+@keyframes tcaret{50%{opacity:0}}
+.ttext .w[data-mark]::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:4px;border-radius:2px;background:var(--mc)}
+.tinput{position:relative;display:block;margin:18px 0 0;width:min(520px,calc(100% - 32px))}
+.tinput input{width:100%;height:58px;border:2px solid rgb(255 248 236/.18);border-radius:16px;background:rgb(255 248 236/.08);color:var(--cream);font:500 22px "IBM Plex Mono";text-align:center;outline:none;transition:border-color .15s,background .15s}
+.tinput input:focus{border-color:var(--orange);background:rgb(255 248 236/.12)}
+.tinput input:disabled{opacity:.5}
+.tdone{position:absolute;inset:0;display:grid;place-items:center;border-radius:16px;background:#2f7d5b;color:#fff;font-weight:700;font-size:18px;animation:zin .3s ease-out}
+.thint{margin:12px 0 140px;color:var(--on-table);font-size:14px;text-align:center;padding:0 16px}
+.typing .thint[hidden]+*{margin-top:0}
+.typing.finished .tpaper{opacity:.75}
+@media (max-width:560px){
+  .thud{padding-left:100px;gap:10px}
+  .tlanes li{grid-template-columns:62px 1fr 24px;gap:6px}
+  .tpaper{padding:6px 18px}
+  .tscroll{max-height:34vh}
+  .tinput input{height:52px;font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){.track .trail,.track .runner{transition:none}.tlanes .runner svg,.ttext .caret{animation:none}}
