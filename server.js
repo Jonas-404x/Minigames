@@ -27,7 +27,7 @@ const MAX_PLAYERS = 8;
 const MAX_ROOMS = 100;
 const STEP_MS = 1000 / 60;
 const COUNTDOWN_MS = 3000;
-const RESULTS_MS = 9500;
+const RESULTS_MS = 8000;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const round1 = (n) => Math.round(n * 10) / 10;
 const randInt = (a, b) => crypto.randomInt(a, b + 1);
@@ -43,6 +43,7 @@ const freshControls = () => ({
 
 const GAMES = {
   race: require("./racer")(),
+  arena: require("./arena"),
   snake: {
     title: "Snake Arena",
     icon: "02",
@@ -200,17 +201,22 @@ const GAMES = {
     controls:
       "Wort tippen, mit Leertaste / Enter abschicken · Großschreibung beachten",
     init(ids) {
+      // Eigene kurze Geschichten, etwa 30 Wörter: bei 40 Wörtern pro Minute knapp in 45 s zu schaffen
       const texts = [
-        "Heute wird die Lobby zur Arcade und aus Freunden werden Rivalen Wir fahren über wilde Hügel sammeln bunte Punkte und lachen bis der letzte Button glüht Die nächste Runde gehört dir",
-        "Der kleine Pixel fliegt durch die Nacht Hinter ihm leuchten Schlangen vor ihm wartet das Ziel Ein guter Reflex und ein schnelles Wort machen aus einer normalen Pause einen großartigen Spieleabend",
-        "Acht Kumpels ein geheimer Code und jede Menge Chaos Wer bleibt ruhig wenn die Lampe grün wird Wer rettet das Auto am steilen Berg Am Ende zählt der Spaß an jeder Runde",
+        "Heute wird die Lobby zur Arcade und aus Freunden werden Rivalen. Wir fahren über wilde Hügel, sammeln bunte Punkte und lachen, bis der letzte Knopf glüht. Die nächste Runde gehört dir.",
+        "Der kleine Pixel fliegt durch die Nacht. Hinter ihm leuchten Sterne, vor ihm wartet das Ziel. Ein guter Reflex und ein schnelles Wort machen aus einer Pause einen großartigen Abend.",
+        "Acht Leute, ein geheimer Code und jede Menge Chaos. Wer bleibt ruhig, wenn die Lampe grün wird? Wer rettet die Seifenkiste am steilen Berg? Am Ende zählt der Spaß.",
+        "Oma Hilde backt jeden Sonntag einen Kuchen, der so hoch ist wie ein Turm. Niemand weiß, wie sie das schafft. Sie sagt nur: Geduld, Butter und ein bisschen Glück.",
+        "Im Keller wohnt ein Staubsauger, der nachts Lieder summt. Die Katze hat Angst vor ihm, der Hund findet ihn wunderbar. Nur der Goldfisch tut so, als hätte er nichts gehört.",
+        "Montag früh, der Bus ist voll und der Kaffee leer. Neben mir liest jemand ein Buch über Pinguine. Ich lese heimlich mit und verpasse fast meine Haltestelle.",
+        "Ein Ballon steigt über den Marktplatz. Kinder zeigen nach oben, ein Hund bellt, ein Bäcker winkt mit einem Brot. Der Ballon kümmert sich um nichts und fliegt einfach weiter.",
       ];
       return {
         words: texts[randInt(0, texts.length - 1)].split(" "),
         players: Object.fromEntries(
           ids.map((id) => [
             id,
-            { index: 0, chars: 0, last: 0, finishedAt: null },
+            { index: 0, chars: 0, last: 0, finishedAt: null, errors: 0 },
           ]),
         ),
       };
@@ -219,8 +225,12 @@ const GAMES = {
     input(g, id, input, now, round) {
       const p = g.players[id],
         word = g.words[p.index];
-      if (!word || typeof input.word !== "string" || input.word !== word)
+      if (!word || typeof input.word !== "string") return false;
+      if (input.word !== word) {
+        // Abgeschickt, aber falsch: zählt als Tippfehler, das Wort bleibt stehen
+        if (input.word.length) p.errors = Math.min(999, p.errors + 1);
         return false;
+      }
       if (now - (p.last || round.startsAt) < word.length * 30) return false;
       p.index++;
       p.chars += word.length;
@@ -231,11 +241,17 @@ const GAMES = {
     tick: (g) => Object.values(g.players).some((p) => p.finishedAt !== null),
     view: (g) => ({
       players: Object.fromEntries(
-        Object.entries(g.players).map(([id, p]) => [id, { index: p.index }]),
+        Object.entries(g.players).map(([id, p]) => [
+          id,
+          { index: p.index, chars: p.chars, errors: p.errors, finishedAt: p.finishedAt },
+        ]),
       ),
     }),
     score: (g, id) => g.players[id].index,
-    detail: (g, id) => `${g.players[id].index} / ${g.words.length} Wörter`,
+    detail: (g, id) => {
+      const p = g.players[id];
+      return `${p.index} / ${g.words.length} Wörter${p.errors ? " · " + p.errors + " Tippfehler" : ""}`;
+    },
   },
   pong: {
     title: "Pong Rallye",
@@ -426,6 +442,7 @@ const ORDER = [
   "typing",
   "pong",
   "click",
+  "arena",
 ];
 const DEFAULT_SETTINGS = {
   monster: { track: "meadow" },
@@ -434,8 +451,9 @@ const DEFAULT_SETTINGS = {
   teams: false,
   assignments: {},
   decoration: "default",
-  race: { track: "coast", laps: 3, collisions: true },
+  race: { track: "coast", laps: 3, collisions: true, bots: 0 },
   dub: { rounds: 1, listen: 8, record: 25 },
+  arena: { bots: 0 },
 };
 const avatarOf = (a, p) => Economy.avatar(a, p);
 const shuffled = (a) => {
@@ -576,8 +594,17 @@ function createArcade({
     changed: (maintenance) => io.emit("games:maintenance", maintenance),
   });
   async function prepareSize(room, practice) {
-    if (practice)
-      throw Error("Die Tageschallenge benötigt mindestens zwei Spieler.");
+    // Training allein: zufällige Paare, nie gewertet, ohne Tages-Anspruch.
+    if (practice) {
+      const Size = require("./size-game");
+      room.daily = {
+        set: Size.daily(Size.dayKey(clock()), 1000 + crypto.randomInt(1e6), "gig-size-practice"),
+        eligible: Object.fromEntries([...room.players.keys()].map((id) => [id, false])),
+        roundId: crypto.randomUUID(),
+        reserved: true,
+      };
+      return;
+    }
     const phase = room.phase,
       ids = [...room.players.keys()].join(",");
     const daily = await accounts.developer.getDaily(clock()),
@@ -696,6 +723,32 @@ function createArcade({
     GAMES[room.round.game].dispose?.(room.round.state);
     room.round = null;
   }
+  const DROP_GRACE_MS = 15000;
+  const neededPlayers = (room) =>
+    room.round?.practice
+      ? 1
+      : Math.max(2, GAMES[room.round?.game]?.minPlayers || 1);
+  // Nur wer zur laufenden Runde gehört, zählt. Wer mitten in der Runde neu
+  // beitritt (z. B. nach einem Reload), schaut nur zu und hält sie nicht am Leben.
+  const rosterPresent = (room) =>
+    room.round
+      ? room.round.roster.filter((p) => room.players.has(p.id)).length
+      : room.players.size;
+  const tooFewPlayers = (room) =>
+    (room.phase === "playing" || room.phase === "countdown") &&
+    rosterPresent(room) < neededPlayers(room);
+  function abortForMissing(room) {
+    room.graceUntil = null;
+    disposeRound(room);
+    room.phase = "lobby";
+    room.returnAt = null;
+    room.party = null;
+    clearReady(room);
+    io.to(room.code).emit(
+      "notice",
+      "Runde abgebrochen: Für dieses Spiel sind nicht mehr genug Spieler verbunden.",
+    );
+  }
   function leave(socket, recover = false) {
     const room = rooms.get(socket.data.roomCode);
     socket.data.roomCode = null;
@@ -721,22 +774,11 @@ function createArcade({
     }
     if (room.hostId === socket.id)
       room.hostId = room.players.keys().next().value;
-    if (
-      (room.phase === "playing" || room.phase === "countdown") &&
-      room.players.size <
-        (room.round?.practice
-          ? 1
-          : Math.max(2, GAMES[room.round?.game]?.minPlayers || 1))
-    ) {
-      disposeRound(room);
-      room.phase = "lobby";
-      room.returnAt = null;
-      room.party = null;
-      clearReady(room);
-      io.to(room.code).emit(
-        "notice",
-        "Runde abgebrochen: Für dieses Spiel sind nicht mehr genug Spieler verbunden.",
-      );
+    if (tooFewPlayers(room)) {
+      // Kurzer Verbindungsabbruch (Tab gewechselt, Funkloch): die Runde wartet
+      // DROP_GRACE_MS auf die Rückkehr, statt sofort für alle zu enden.
+      if (recover && socket.data.resume) room.graceUntil = clock() + DROP_GRACE_MS;
+      else abortForMissing(room);
     }
     if (
       room.phase === "results" &&
@@ -1021,7 +1063,7 @@ function createArcade({
       }
     }
     room.phase = "results";
-    room.returnAt = clock() + (round.game === "sizeup" ? 30000 : RESULTS_MS);
+    room.returnAt = clock() + (round.game === "sizeup" ? 15000 : RESULTS_MS);
     broadcastSnapshot(room, clock());
     broadcastRoom(room);
   }
@@ -1045,6 +1087,7 @@ function createArcade({
   }
 
   function start(room, gameId, now, practice) {
+    room.graceUntil = null;
     const game = GAMES[gameId];
     if (!accounts.developer.isAvailable(gameId)) return false;
     if (
@@ -1152,7 +1195,9 @@ function createArcade({
           difficulty: g.difficulty || THEMES[id]?.[1] || "Mittel",
           minPlayers: g.minPlayers || 1,
           preview:
-            "/previews/covers/" + id + (id === "sizeup" ? ".svg" : ".webp"),
+            "/previews/covers/" +
+            id +
+            (id === "sizeup" || id === "arena" ? ".svg" : ".webp"),
         };
       }),
     );
@@ -1631,6 +1676,8 @@ function createArcade({
         current.race.laps = integer(x.laps, 1, 5, current.race.laps);
         if (typeof x.collisions === "boolean")
           current.race.collisions = x.collisions;
+        if (Number.isInteger(x.bots))
+          current.race.bots = clamp(x.bots, 0, Math.max(0, Math.min(3, 8 - room.players.size)));
       }
       if (
         Array.isArray(payload?.playlist) &&
@@ -1664,6 +1711,12 @@ function createArcade({
           });
         current.decoration = id;
       }
+      if (payload?.arena && Number.isInteger(payload.arena.bots))
+        current.arena.bots = clamp(
+          payload.arena.bots,
+          0,
+          Math.max(0, Math.min(3, 8 - room.players.size)),
+        );
       if (payload?.dub) {
         const x = payload.dub;
         current.dub.rounds = integer(x.rounds, 1, 12, current.dub.rounds);
@@ -1886,6 +1939,8 @@ function createArcade({
         });
       if (
         room.settings.mode !== "party" &&
+        // Size it up hat ein eigenes Solo-Training mit Zufallspaaren
+        !(practice && payload.game === "sizeup") &&
         room.players.size < (GAMES[payload.game].minPlayers || 1)
       )
         return reply(ack, {
@@ -1900,15 +1955,8 @@ function createArcade({
           ok: false,
           error: "Wähle das Spiel zuerst für die Lobby aus.",
         });
-      if (
-        !practice &&
-        [...room.players.values()].some((p) => p.id !== room.hostId && !p.ready)
-      )
-        return reply(ack, {
-          ok: false,
-          error:
-            "Die Mitspieler müssen zuerst Bereit drücken. Der Host startet direkt.",
-        });
+      // Bereit ist nur ein Hinweis für den Host. Früher blockierte es den Start und wurde bei
+      // jedem Spielwechsel und nach jeder Runde zurückgesetzt: Starten wirkte dann kaputt.
       if (room.settings.teams) {
         const ids = [...room.players.keys()];
         ids.forEach((id, i) => {
@@ -1932,7 +1980,7 @@ function createArcade({
       const signature = JSON.stringify([
         room.selected,
         room.settings,
-        [...room.players.values()].map((p) => [p.id, p.ready]),
+        [...room.players.values()].map((p) => p.id),
       ]);
       room.starting = true;
       try {
@@ -1950,7 +1998,7 @@ function createArcade({
           JSON.stringify([
             room.selected,
             room.settings,
-            [...room.players.values()].map((p) => [p.id, p.ready]),
+            [...room.players.values()].map((p) => p.id),
           ])
       )
         return reply(ack, { ok: false, error: "Lobby geändert." });
@@ -1961,6 +2009,7 @@ function createArcade({
         const pool = ORDER.filter(
           (id) =>
             id !== "sizeup" &&
+            id !== "arena" &&
             accounts.developer.isAvailable(id) &&
             room.players.size >= (GAMES[id].minPlayers || 1) &&
             (id !== "dub" || available.length),
@@ -2209,6 +2258,14 @@ function createArcade({
           }
         }
         continue;
+      }
+      if (room.graceUntil != null) {
+        if (!tooFewPlayers(room)) room.graceUntil = null;
+        else if (now >= room.graceUntil) {
+          abortForMissing(room);
+          broadcastRoom(room);
+          continue;
+        }
       }
       const r = room.round;
       if (!r) continue;

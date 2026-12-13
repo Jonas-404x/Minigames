@@ -55,6 +55,8 @@ const header = (
   category: "Party",
   difficulty: "Einfach",
 });
+// Aufdecken: genug Zeit, damit jede Kette Stück für Stück gezeigt werden kann
+const galleryMs = (g) => Math.max(30000, g.ids.length * g.steps * 1700 + 10000);
 const telephone = {
   ...header(
     "Pixel Relay",
@@ -79,7 +81,7 @@ const telephone = {
       drafts: {},
     };
   },
-  duration: (g) => g.steps * 35 + 30,
+  duration: (g) => g.steps * 35 + galleryMs(g) / 1000 + 5,
   input(g, id, v, now) {
     if (!g.players[id]) return false;
     if (
@@ -169,7 +171,7 @@ const telephone = {
     g.drafts = {};
     if (++g.step >= g.steps) {
       g.phase = "gallery";
-      g.until = now + 30000;
+      g.until = now + galleryMs(g);
     } else {
       g.at = now;
       g.until = now + 35000;
@@ -216,9 +218,33 @@ const topics = [
   { category: "Tier", word: "Krake" },
   { category: "Fahrzeug", word: "Segelboot" },
   { category: "Essen", word: "Eisbecher" },
+  { category: "Tier", word: "Giraffe" },
+  { category: "Tier", word: "Schnecke" },
+  { category: "Tier", word: "Eule" },
+  { category: "Essen", word: "Brezel" },
+  { category: "Essen", word: "Spiegelei" },
+  { category: "Essen", word: "Wassermelone" },
+  { category: "Ort", word: "Zeltplatz" },
+  { category: "Ort", word: "Schwimmbad" },
+  { category: "Ort", word: "Burg" },
+  { category: "Gegenstand", word: "Wecker" },
+  { category: "Gegenstand", word: "Gießkanne" },
+  { category: "Gegenstand", word: "Kopfhörer" },
+  { category: "Fahrzeug", word: "Traktor" },
+  { category: "Fahrzeug", word: "Rakete" },
+  { category: "Fahrzeug", word: "Seilbahn" },
+  { category: "Wetter", word: "Regenbogen" },
+  { category: "Wetter", word: "Gewitter" },
+  { category: "Wetter", word: "Schneemann" },
+  { category: "Beruf", word: "Feuerwehrfrau" },
+  { category: "Beruf", word: "Zauberer" },
+  { category: "Beruf", word: "Koch" },
 ];
 function fakerTurn(g, at) {
-  g.topic = pick(topics);
+  // Kein Begriff zweimal im selben Spiel
+  const fresh = topics.filter((t) => !(g.usedTopics || []).includes(t.word));
+  g.topic = pick(fresh.length ? fresh : topics);
+  g.usedTopics = [...(g.usedTopics || []), g.topic.word];
   g.faker = pick(g.ids);
   g.phase = "draw";
   g.at = at;
@@ -374,6 +400,19 @@ const estimates = [
   ["Wie viele Tage haben 13 Wochen?", 91, "Tage"],
   ["Wie viele Sekunden haben zwölf Minuten?", 720, "Sekunden"],
   ["Wie viele Kanten haben neun Würfel zusammen?", 108, "Kanten"],
+  // Feste Fakten, die sich nicht ändern
+  ["Wie viele Tasten hat ein Klavier?", 88, "Tasten"],
+  ["Wie viele Knochen hat ein erwachsener Mensch?", 206, "Knochen"],
+  ["Wie viele Meter ist ein Marathon lang?", 42195, "Meter"],
+  ["Wie viele Karten hat ein Skatblatt?", 32, "Karten"],
+  ["Wie viele Augen hat ein Würfel zusammengezählt?", 21, "Augen"],
+  ["Wie viele Länder grenzen an Deutschland?", 9, "Länder"],
+  ["Wie viele Zähne hat ein Erwachsener mit Weisheitszähnen?", 32, "Zähne"],
+  ["Wie viele Beine hat ein Hummer?", 10, "Beine"],
+  ["Wie viele Spieler hat eine Rugby-Union-Mannschaft auf dem Feld?", 15, "Spieler"],
+  ["Wie viele Felder hat ein Sudoku?", 81, "Felder"],
+  ["Wie viele Tage hat ein Schaltjahr?", 366, "Tage"],
+  ["Wie viele Steine hat ein Domino-Spiel mit Augen von 0 bis 6?", 28, "Steine"],
 ];
 const estimate = {
   ...header(

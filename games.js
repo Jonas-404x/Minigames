@@ -103,15 +103,54 @@ function drawingPixels(strokes) {
   }
   return pixels;
 }
+const DRAW_MS = 45000,
+  CHOOSE_MS = 10000;
+// Abstand zweier Wörter (Einfügen, Löschen, Ersetzen), für "knapp daneben"
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
 function nextDrawing(g, now) {
-  g.secret = WORDS[rand(0, WORDS.length - 1)];
+  // Drei verschiedene Begriffe; die zeichnende Person darf vor dem ersten Strich wechseln
+  const pool = WORDS.filter((w) => !(g.used || []).includes(w)),
+    options = [];
+  while (options.length < 3 && pool.length) options.push(...pool.splice(rand(0, pool.length - 1), 1));
+  g.used = [...(g.used || []), ...options].slice(-30);
+  g.options = options;
+  g.secret = options[0];
   g.phase = "drawing";
-  g.turnEnds = now + 32000;
+  g.turnStart = now;
+  g.turnEnds = now + DRAW_MS;
   g.strokes = [];
   g.guessed = [];
   g.paintAt = {};
-  g.log.push({ text: "Neue Zeichnung! 32 Sekunden Zeit.", system: true });
+  g.close = {};
+  g.hintOrder = null;
+  g.log.push({ text: "Neue Zeichnung! 45 Sekunden Zeit.", system: true });
   g.log = g.log.slice(-24);
+}
+// Hinweise: bei der Hälfte und bei drei Vierteln der Zeit je ein Buchstabe (ab 5 Buchstaben)
+function hintMask(g, now) {
+  const letters = [...g.secret].map((c, i) => (c === " " ? -1 : i)).filter((i) => i >= 0);
+  if (!g.hintOrder || g.hintOrder.word !== g.secret) {
+    const order = [...letters];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = rand(0, i);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    g.hintOrder = { word: g.secret, order };
+  }
+  const part = (now - (g.turnStart ?? g.turnEnds - DRAW_MS)) / DRAW_MS,
+    count = letters.length < 5 ? 0 : part >= 0.75 ? 2 : part >= 0.5 ? 1 : 0,
+    shown = new Set(g.hintOrder.order.slice(0, count));
+  return [...g.secret].map((c, i) => (c === " " ? " " : shown.has(i) ? c : "_")).join("");
 }
 const draw = {
   title: "Sketch & Guess",
@@ -123,6 +162,8 @@ const draw = {
   difficulty: "Kreativ",
   description:
     "Einer zeichnet, alle anderen raten. Jeder kommt dran. Frühe Treffer belohnen Zeichner und Rater.",
+  // Jede Person zeichnet einmal: 45 s plus 3 s Auflösung, dazu etwas Luft
+  duration: (g) => g.ids.length * ((DRAW_MS + 3000) / 1000) + 6,
   controls:
     "Zeichner: Maus / Finger und Farbpalette · Rater: Begriff eingeben · Keine Buchstaben zeichnen",
   init(ids, startsAt) {
@@ -157,6 +198,19 @@ const draw = {
       g.strokes.push([...pts, color, size]);
       return true;
     }
+    if (input.action === "choose" && id === g.ids[g.turn]) {
+      // Nur vor dem ersten Strich und in den ersten Sekunden
+      if (
+        !Number.isInteger(input.index) ||
+        !g.options?.[input.index] ||
+        g.strokes.length ||
+        now - (g.turnStart ?? 0) > CHOOSE_MS
+      )
+        return false;
+      g.secret = g.options[input.index];
+      g.hintOrder = null;
+      return true;
+    }
     if (input.action === "clear" && id === g.ids[g.turn]) {
       g.strokes = [];
       g.clearId = (g.clearId || 0) + 1;
@@ -180,13 +234,19 @@ const draw = {
       ) {
         const points = Math.max(
           100,
-          Math.round(500 - (32000 - (g.turnEnds - now)) / 90),
+          Math.round(500 - (DRAW_MS - (g.turnEnds - now)) / 90),
         );
         p.score += points;
         g.players[g.ids[g.turn]].score += 100;
         g.guessed.push(id);
         g.log.push({ id, text: "hat es erraten! +" + points, solved: true });
-      } else g.log.push({ id, text });
+      } else {
+        g.log.push({ id, text });
+        // Knapp daneben (ein Buchstabe): nur die ratende Person bekommt den Hinweis
+        const a = normalize(text),
+          b = normalize(g.secret);
+        if (b.length >= 4 && distance(a, b) === 1) g.close[id] = now;
+      }
       g.log = g.log.slice(-24);
       return true;
     }
@@ -234,7 +294,14 @@ const draw = {
       phase: g.phase,
       turnEnds: g.turnEnds,
       word: viewer === g.ids[g.turn] || g.phase === "reveal" ? g.secret : null,
-      mask: g.secret.replace(/[^ ]/g, "_"),
+      mask: g.phase === "drawing" ? hintMask(g, now) : g.secret.replace(/[^ ]/g, "_"),
+      options:
+        viewer === g.ids[g.turn] && g.phase === "drawing" && !g.strokes.length && now - (g.turnStart ?? 0) <= CHOOSE_MS
+          ? g.options
+          : null,
+      chooseEnds: (g.turnStart ?? 0) + CHOOSE_MS,
+      close: !!(g.close && g.close[viewer] && now - g.close[viewer] < 2500),
+      turnStart: g.turnStart,
       strokes: g.strokes.slice(offset),
       strokeOffset: offset,
       clearId: g.clearId || 0,
@@ -345,7 +412,8 @@ const runner = {
   init(ids) {
     const obstacles = [];
     let x = 650;
-    for (let i = 0; i < 45; i++) {
+    // 33 Hindernisse: das Ziel liegt bei höchstens 13 850, in 60 s (245/s) ohne Treffer erreichbar
+    for (let i = 0; i < 33; i++) {
       const type = i % 5 === 2 ? "beam" : i % 5 === 4 ? "gap" : "spike";
       obstacles.push({
         x,
@@ -353,7 +421,7 @@ const runner = {
           type === "gap" ? rand(90, 150) : type === "beam" ? 130 : rand(32, 75),
         type,
       });
-      x += rand(290, 430);
+      x += rand(290, 400);
     }
     return {
       obstacles,
@@ -636,9 +704,10 @@ const rhythm = {
     g.players[id].perfect + " Perfect · beste Kombo " + g.players[id].best,
 };
 
-function stackX(g, p) {
+// Der Block pendelt; Wind (nach einem perfekten Treffer eines anderen) macht ihn schneller.
+function stackX(g, p, t = g.t) {
   const travel = 690 - p.width;
-  const phase = (g.t - p.phaseAt) * (1.15 + p.height * 0.075);
+  const phase = (t - p.phaseAt) * (1.15 + p.height * 0.075) * (p.gust || 1);
   return 120 + (Math.sin(phase) + 1) * 0.5 * travel;
 }
 const stack = {
@@ -663,44 +732,71 @@ const stack = {
       alive: true,
       phaseAt: 0,
       last: 0,
+      combo: 0,
+      best: 0,
+      wind: 0,
+      gust: 1,
+      drop: null,
     })),
   }),
   input(g, id, input, now) {
     const p = g.players[id];
     if (input.action !== "drop" || !p.alive || now - p.last < 220) return false;
     p.last = now;
-    const x = stackX(g, p),
+    // Der Client schickt, wann er gedrückt hat (Spielzeit). Bis 0,3 s zurück wird das geglaubt,
+    // damit der Ping nicht über perfekt oder daneben entscheidet.
+    const at = number(input.at) ? clamp(input.at, Math.max(p.phaseAt, g.t - 0.3), g.t) : g.t;
+    const x = stackX(g, p, at),
       top = p.tower.at(-1),
       left = Math.max(x, top.x),
       right = Math.min(x + p.width, top.x + top.w);
+    const next = () => {
+      p.phaseAt = g.t;
+      p.gust = p.wind > 0 ? 1.35 : 1;
+      if (p.wind > 0) p.wind--;
+    };
     if (right - left < 8) {
       p.errors++;
+      p.combo = 0;
       if (p.errors >= 2) p.alive = false;
-      p.phaseAt = g.t;
+      p.drop = { n: (p.drop?.n || 0) + 1, x, w: p.width, miss: true };
+      next();
       return true;
     }
     let width = right - left,
-      nx = left;
+      nx = left,
+      perfect = false;
     if (Math.abs(x - top.x) < 9) {
+      perfect = true;
       p.perfect++;
+      p.combo++;
+      p.best = Math.max(p.best, p.combo);
       width = Math.min(260, top.w + 8);
       nx = top.x - (width - top.w) / 2;
-    }
+      // Perfekt schickt den anderen Wind für ihren nächsten Block
+      if (!g.solo)
+        for (const [oid, o] of Object.entries(g.players))
+          if (o !== p && o.alive) o.wind = Math.min(2, (o.wind || 0) + 1);
+    } else p.combo = 0;
+    const cut = perfect ? null : x < left ? { x, w: left - x } : x + p.width > right ? { x: right, w: x + p.width - right } : null;
+    p.drop = { n: (p.drop?.n || 0) + 1, x, w: p.width, perfect, cut };
     p.width = width;
     p.tower.push({ x: nx, w: width });
     p.height++;
-    p.phaseAt = g.t;
+    next();
     return true;
   },
   tick(g, dt, now, r) {
     g.t += dt;
-    return living(g, r).length <= (g.solo ? 0 : 1);
+    // Gewertet wird die Höhe: Wer noch steht, darf weiterbauen, bis alle raus sind oder die Zeit um ist.
+    return living(g, r).length === 0;
   },
   view: (g) => ({
+    t: g.t,
     players: Object.fromEntries(
       Object.entries(g.players).map(([id, p]) => [
         id,
-        { ...p, x: stackX(g, p) },
+        { ...p, tower: p.tower.slice(-14), x: stackX(g, p) },
       ]),
     ),
   }),
@@ -709,7 +805,7 @@ const stack = {
     g.players[id].perfect * 50 +
     Math.round(g.players[id].width),
   detail: (g, id) =>
-    g.players[id].height + " Blöcke · " + g.players[id].perfect + " Perfect",
+    g.players[id].height + " Blöcke · " + g.players[id].perfect + " perfekt" + (g.players[id].best > 1 ? " · beste Serie " + g.players[id].best : ""),
 };
 
 const aim = {

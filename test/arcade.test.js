@@ -281,6 +281,6 @@ test(
     assert.equal(c.room.phase, "lobby");
     const response = await fetch(url + "/");
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /MultiplayerGames-GiG/);
+    assert.match(await response.text(), /<title>GiG Games<\/title>/);
   },
 );

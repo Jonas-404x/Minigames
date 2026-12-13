@@ -9,118 +9,179 @@
     R = 9,
     MAX_POWER = 1050;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  // Sechs Bahnen. Jede hat eine eigene Idee: Umweg, Bandenschuss, Flipper, Tore,
+  // Serpentine und ein Inselgrün. Par ist mit echten Schlägen geprüft (test/premium-overhaul).
   const courses = [
     {
-      name: "Clubgarten",
+      name: "Erster Putt",
       theme: "garden",
       par: 3,
-      start: { x: 90, y: 390 },
-      hole: { x: 805, y: 95 },
-      walls: [
-        { x: 335, y: 205, w: 30, h: 295 },
-        { x: 565, y: 0, w: 30, h: 285 },
+      start: { x: 90, y: 250 },
+      hole: { x: 815, y: 250 },
+      walls: [{ x: 420, y: 150, w: 44, h: 200 }],
+      rails: [
+        { x1: 300, y1: 40, x2: 420, y2: 150, t: 7 },
+        { x1: 300, y1: 460, x2: 420, y2: 350, t: 7 },
       ],
-      sand: [{ x: 150, y: 60, w: 145, h: 105 }],
+      sand: [{ x: 600, y: 200, w: 90, h: 100 }],
       water: [],
       bumpers: [],
     },
     {
-      name: "Blaue Lagune",
-      theme: "lagoon",
-      par: 4,
-      start: { x: 85, y: 85 },
-      hole: { x: 810, y: 415 },
-      walls: [{ x: 230, y: 215, w: 450, h: 24 }],
-      sand: [{ x: 705, y: 75, w: 110, h: 135 }],
-      water: [{ x: 340, y: 315, w: 240, h: 155 }],
-      bumpers: [],
-    },
-    {
-      name: "Bandenclub",
+      name: "Bandenspiel",
       theme: "sunset",
       par: 3,
-      start: { x: 75, y: 250 },
+      start: { x: 90, y: 410 },
+      hole: { x: 760, y: 90 },
+      walls: [
+        { x: 620, y: 0, w: 26, h: 210 },
+        { x: 620, y: 210, w: 190, h: 26 },
+      ],
+      rails: [
+        { x1: 780, y1: 500, x2: 900, y2: 380, t: 8 },
+        { x1: 860, y1: 0, x2: 900, y2: 40, t: 8 },
+      ],
+      sand: [{ x: 330, y: 170, w: 150, h: 160 }],
+      water: [],
+      bumpers: [{ x: 250, y: 120, r: 30 }],
+    },
+    {
+      name: "Flipperhalle",
+      theme: "night",
+      par: 3,
+      start: { x: 80, y: 90 },
+      hole: { x: 820, y: 400 },
+      walls: [{ x: 0, y: 200, w: 240, h: 24 }],
+      rails: [
+        { x1: 640, y1: 300, x2: 760, y2: 250, t: 7 },
+        { x1: 640, y1: 500, x2: 720, y2: 440, t: 7 },
+      ],
+      boosts: [{ x: 300, y: 60, w: 120, h: 60, dx: 1, dy: 0 }],
+      sand: [],
+      water: [{ x: 60, y: 320, w: 150, h: 120 }],
+      bumpers: [
+        { x: 520, y: 150, r: 30 },
+        { x: 600, y: 230, r: 26 },
+        { x: 470, y: 300, r: 28 },
+        { x: 560, y: 400, r: 24 },
+      ],
+    },
+    {
+      name: "Schleusentore",
+      theme: "lagoon",
+      par: 3,
+      start: { x: 85, y: 250 },
       hole: { x: 820, y: 250 },
       walls: [
-        { x: 285, y: 0, w: 26, h: 170 },
-        { x: 285, y: 335, w: 26, h: 165 },
-        { x: 600, y: 0, w: 26, h: 165 },
-        { x: 600, y: 335, w: 26, h: 165 },
+        { x: 290, y: 0, w: 24, h: 170 },
+        { x: 290, y: 330, w: 24, h: 170 },
+        { x: 590, y: 0, w: 24, h: 170 },
+        { x: 590, y: 330, w: 24, h: 170 },
       ],
-      sand: [],
-      water: [],
-      bumpers: [
-        { x: 450, y: 150, r: 34 },
-        { x: 450, y: 350, r: 34 },
+      gates: [
+        { x: 290, y: 205, w: 24, h: 90, amplitude: 75, rate: 1.1 },
+        { x: 590, y: 205, w: 24, h: 90, amplitude: 75, rate: 1.1, phase: Math.PI },
       ],
-    },
-    {
-      name: "Dünensprung",
-      theme: "dunes",
-      par: 4,
-      start: { x: 80, y: 420 },
-      hole: { x: 805, y: 85 },
-      walls: [
-        { x: 250, y: 120, w: 30, h: 300 },
-        { x: 520, y: 85, w: 30, h: 300 },
-      ],
-      sand: [
-        { x: 330, y: 210, w: 130, h: 245 },
-        { x: 610, y: 330, w: 220, h: 110 },
-      ],
-      water: [],
-      bumpers: [{ x: 700, y: 200, r: 32 }],
-    },
-    {
-      name: "Nachtpassage",
-      theme: "night",
-      par: 4,
-      start: { x: 85, y: 250 },
-      hole: { x: 815, y: 250 },
-      walls: [
-        { x: 290, y: 0, w: 24, h: 175 },
-        { x: 290, y: 325, w: 24, h: 175 },
-        { x: 590, y: 0, w: 24, h: 175 },
-        { x: 590, y: 325, w: 24, h: 175 },
-      ],
-      gate: { x: 442, y: 182, w: 20, h: 136, amplitude: 140, rate: 0.85 },
       sand: [],
       water: [
-        { x: 360, y: 10, w: 180, h: 60 },
-        { x: 360, y: 430, w: 180, h: 60 },
+        { x: 370, y: 20, w: 160, h: 90 },
+        { x: 370, y: 390, w: 160, h: 90 },
       ],
       bumpers: [],
     },
     {
-      name: "Finale am Kap",
-      theme: "coast",
-      par: 5,
-      start: { x: 75, y: 425 },
-      hole: { x: 820, y: 80 },
+      name: "Serpentine",
+      theme: "dunes",
+      par: 4,
+      start: { x: 80, y: 80 },
+      hole: { x: 820, y: 425 },
       walls: [
-        { x: 210, y: 155, w: 28, h: 345 },
-        { x: 445, y: 0, w: 28, h: 320 },
-        { x: 675, y: 200, w: 28, h: 300 },
+        { x: 0, y: 160, w: 690, h: 24 },
+        { x: 210, y: 320, w: 690, h: 24 },
       ],
-      sand: [{ x: 300, y: 30, w: 110, h: 130 }],
-      water: [{ x: 510, y: 385, w: 120, h: 100 }],
-      bumpers: [{ x: 785, y: 315, r: 28 }],
+      rails: [
+        { x1: 820, y1: 0, x2: 900, y2: 80, t: 8 },
+        { x1: 0, y1: 260, x2: 70, y2: 190, t: 8 },
+        { x1: 820, y1: 184, x2: 900, y2: 254, t: 8 },
+        { x1: 0, y1: 418, x2: 70, y2: 500, t: 8 },
+      ],
+      boosts: [
+        { x: 320, y: 40, w: 110, h: 80, dx: 1, dy: 0 },
+        { x: 420, y: 205, w: 110, h: 80, dx: -1, dy: 0 },
+      ],
+      sand: [{ x: 520, y: 370, w: 120, h: 110 }],
+      water: [],
+      bumpers: [],
+    },
+    {
+      name: "Inselgrün",
+      theme: "coast",
+      par: 4,
+      start: { x: 80, y: 420 },
+      hole: { x: 725, y: 250 },
+      walls: [{ x: 300, y: 0, w: 26, h: 330 }],
+      rails: [{ x1: 440, y1: 500, x2: 520, y2: 420, t: 8 }],
+      boosts: [{ x: 470, y: 215, w: 80, h: 70, dx: 1, dy: 0 }],
+      sand: [{ x: 120, y: 60, w: 130, h: 110 }],
+      water: [
+        { x: 590, y: 110, w: 270, h: 60 },
+        { x: 590, y: 330, w: 270, h: 60 },
+        { x: 800, y: 170, w: 60, h: 160 },
+        { x: 590, y: 170, w: 50, h: 52 },
+        { x: 590, y: 278, w: 50, h: 52 },
+      ],
+      bumpers: [{ x: 420, y: 120, r: 30 }],
     },
   ];
   const inside = (p, b) =>
     p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+  // Bewegliche Tore: gate (eins) oder gates (mehrere), senkrecht oder waagerecht
+  function gatesOf(course) {
+    return course.gates || (course.gate ? [course.gate] : []);
+  }
   function walls(course, t) {
-    return course.gate
-      ? [
-          ...course.walls,
-          {
-            ...course.gate,
-            y:
-              course.gate.y +
-              Math.sin(t * course.gate.rate) * course.gate.amplitude,
-          },
-        ]
-      : course.walls;
+    const gates = gatesOf(course);
+    if (!gates.length) return course.walls;
+    return [
+      ...course.walls,
+      ...gates.map((g) => {
+        const off = Math.sin(t * g.rate + (g.phase || 0)) * g.amplitude;
+        return g.axis === "x" ? { ...g, x: g.x + off } : { ...g, y: g.y + off };
+      }),
+    ];
+  }
+  // Schräge Banden: Strecken mit Dicke (Kapseln)
+  function collideRail(p, s) {
+    const ex = s.x2 - s.x1,
+      ey = s.y2 - s.y1,
+      len2 = ex * ex + ey * ey || 1,
+      k = clamp(((p.x - s.x1) * ex + (p.y - s.y1) * ey) / len2, 0, 1),
+      qx = s.x1 + ex * k,
+      qy = s.y1 + ey * k;
+    let nx = p.x - qx,
+      ny = p.y - qy;
+    const d = Math.hypot(nx, ny),
+      reach = R + (s.t || 7);
+    if (d >= reach) return false;
+    if (d < 0.00001) {
+      nx = -ey;
+      ny = ex;
+      const n = Math.hypot(nx, ny) || 1;
+      nx /= n;
+      ny /= n;
+    } else {
+      nx /= d;
+      ny /= d;
+    }
+    p.x = qx + nx * (reach + 0.01);
+    p.y = qy + ny * (reach + 0.01);
+    const v = p.vx * nx + p.vy * ny;
+    if (v < 0) {
+      p.vx -= 1.78 * v * nx;
+      p.vy -= 1.78 * v * ny;
+      return Math.abs(v) > 25;
+    }
+    return false;
   }
   function launch(dx, dy) {
     const length = Math.hypot(dx, dy);
@@ -178,6 +239,7 @@
       }
       for (const b of walls(course, t + i * sub))
         impact = collideRect(p, b) || impact;
+      for (const s of course.rails || []) impact = collideRail(p, s) || impact;
       for (const b of course.bumpers) {
         const dx = p.x - b.x,
           dy = p.y - b.y,
@@ -198,6 +260,13 @@
       }
       if (course.water.some((area) => inside(p, area)))
         return { water: true, impact };
+      // Beschleuniger schieben einen rollenden Ball in ihre Richtung
+      if (Math.hypot(p.vx, p.vy) >= 7)
+        for (const b of course.boosts || [])
+          if (inside(p, b)) {
+            p.vx += b.dx * 900 * sub;
+            p.vy += b.dy * 900 * sub;
+          }
       const drag = course.sand.some((area) => inside(p, area)) ? 4.2 : 1.05;
       p.vx *= Math.exp(-drag * sub);
       p.vy *= Math.exp(-drag * sub);
@@ -237,6 +306,7 @@
     MAX_POWER,
     courses,
     walls,
+    gatesOf,
     launch,
     stepBall,
     preview,

@@ -706,6 +706,7 @@ function createAccounts(
               ".",
           );
         if (G.owns(p, id)) return;
+        if (item.slot && G.ownsPart(p, item.slot, item.value)) return;
         if (
           /^sound-[2-6]$/.test(id) &&
           !G.owns(p, "sound-" + (Number(id.slice(-1)) - 1))

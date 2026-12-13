@@ -1,7 +1,53 @@
 "use strict";
 const R = require("./public/race-shared");
+const isBot = (id) => id.startsWith("bot:");
+// Bots fahren die Ideallinie mit Vorausschau; jede Stufe bremst etwas früher.
+const BOT_SKILL = [0.86, 0.93, 0.99];
+function botControls(g, id, p, now) {
+  const skill = BOT_SKILL[(Number(id.slice(4)) - 1) % BOT_SKILL.length] || 0.9,
+    n = R.nearest(g.track, p),
+    pts = g.track.points,
+    look = pts[(n.index + Math.round(4 + p.speed * 0.07)) % pts.length],
+    angle = R.wrap(Math.atan2(look.x - p.x, look.z - p.z) - p.heading),
+    next = g.track.segments[(n.index + 7) % g.track.segments.length],
+    curve = Math.abs(R.wrap(Math.atan2(next.dx, next.dz) - n.angle)),
+    limit = (curve > 0.5 ? 15 : curve > 0.25 ? 23 : 34) * (0.7 + skill * 0.35);
+  // Steckt fest oder weit neben der Strecke: zurücksetzen wie ein Mensch mit R.
+  if (p.speed < 2 && now - p.lapAt > 3000) p.stuck = (p.stuck || 0) + 1;
+  else p.stuck = 0;
+  if ((p.stuck > 120 || n.distance > g.track.width * 1.6) && now - p.resetAt > 2000) {
+    p.stuck = 0;
+    game.input(g, id, { action: "reset" }, now);
+  }
+  return {
+    axis: -R.clamp(angle * 2.5, -1, 1),
+    throttle: p.speed > limit ? -0.8 : 1,
+    drift: false,
+    seq: 0,
+  };
+}
+function racer(p) {
+  return {
+    lap: 0,
+    nextCheckpoint: 0,
+    checkpoints: 0,
+    progress: 0,
+    finished: false,
+    finishTime: null,
+    bestLap: null,
+    resets: 0,
+    resetAt: -10000,
+    collisions: 0,
+    lastCollision: -10000,
+    lastSeq: 0,
+    draftUntil: 0,
+    catchup: 0,
+    place: 1,
+    ...p,
+  };
+}
 const game = {
-  title: "GiG Grand Prix",
+  title: "Grand Prix",
   icon: "01",
   seconds: 360,
   category: "Skill",
@@ -13,7 +59,9 @@ const game = {
   init(ids, startsAt, options = {}) {
     const settings = options.settings?.race || {},
       track = R.makeTrack(settings.track),
-      laps = R.clamp(Math.round(settings.laps || 3), 1, 5);
+      laps = R.clamp(Math.round(settings.laps || 3), 1, 5),
+      bots = R.clamp(Math.round(Number(settings.bots) || 0), 0, 3);
+    const all = [...ids, ...Array.from({ length: bots }, (_, i) => "bot:" + (i + 1))];
     return {
       track,
       laps,
@@ -21,25 +69,7 @@ const game = {
       finishAt: null,
       startsAt,
       players: Object.fromEntries(
-        ids.map((id, i) => [
-          id,
-          {
-            ...R.spawn(track, i),
-            lap: 0,
-            nextCheckpoint: 0,
-            checkpoints: 0,
-            progress: 0,
-            finished: false,
-            finishTime: null,
-            bestLap: null,
-            lapAt: startsAt,
-            resets: 0,
-            resetAt: -10000,
-            collisions: 0,
-            lastCollision: -10000,
-            lastSeq: 0,
-          },
-        ]),
+        all.map((id, i) => [id, racer({ ...R.spawn(track, i), lapAt: startsAt, bot: isBot(id) })]),
       ),
     };
   },
@@ -81,19 +111,23 @@ const game = {
     const checkpoints = g.track.checkpointIndices,
       n = checkpoints.length;
     for (const [id, p] of Object.entries(g.players)) {
-      if (!r.connected.has(id) || p.finished) continue;
-      const previous = { x: p.x, z: p.z },
-        c = r.controls[id];
+      if ((!isBot(id) && !r.connected.has(id)) || p.finished) continue;
+      const c = isBot(id) ? botControls(g, id, p, now) : r.controls[id];
       R.stepCar(p, c, dt, g.track, now);
       p.lastSeq = c.seq || 0;
-      const cp = g.track.segments[checkpoints[p.nextCheckpoint]],
-        len = cp.length;
-      const before =
-          ((previous.x - cp.x) * cp.dx + (previous.z - cp.z) * cp.dz) / len,
-        after = ((p.x - cp.x) * cp.dx + (p.z - cp.z) * cp.dz) / len;
-      const lateral =
-        Math.abs((p.x - cp.x) * cp.dz - (p.z - cp.z) * cp.dx) / len;
-      if (before < 0 && after >= 0 && lateral < g.track.width * 0.8) {
+      // Fortschritt entlang der Strecke: Wer die Kurve weit außen fährt, zählt trotzdem.
+      // Sprünge (Abkürzung übers Gras, Zurücksetzen) zählen nicht als Fahrt.
+      const L = g.track.length,
+        arc = R.nearest(g.track, p).at;
+      if (p.arc == null) p.arc = arc;
+      let moved = arc - p.arc;
+      moved -= L * Math.round(moved / L);
+      const steady = moved > 0 && moved < 25;
+      for (let k = 0; steady && k < n; k++) {
+        // Genau auf dem Checkpoint gelandet zählt auch (Rundung).
+        let ahead = g.track.segments[checkpoints[p.nextCheckpoint]].at - p.arc;
+        if (ahead < -1e-6) ahead += L;
+        if (ahead > moved + 1e-6) break;
         if (p.nextCheckpoint === 0 && p.checkpoints > 0) {
           p.lap++;
           const lapTime = now - p.lapAt;
@@ -103,23 +137,60 @@ const game = {
           if (p.lap >= g.laps) {
             p.finished = true;
             p.finishTime = now - g.startsAt;
-            g.finishAt ??= now + 15000;
+            // Nur Menschen starten die Schlusszeit, Bots sollen niemandem das Ziel wegnehmen.
+            if (!isBot(id)) g.finishAt ??= now + 15000;
           }
         }
         p.checkpoints++;
         p.nextCheckpoint = (p.nextCheckpoint + 1) % n;
+        if (p.finished) break;
       }
-      // A checkpoint-relative metric prevents reversing or cutting across the map to gain laps.
-      const target = g.track.points[checkpoints[p.nextCheckpoint]],
-        distance = Math.hypot(p.x - target.x, p.z - target.z);
-      p.progress = p.checkpoints + 1 / (1 + distance / 100);
+      p.arc = arc;
+      // Platz-Maß: erreichte Checkpoints plus Anteil der Strecke bis zum nächsten.
+      // Rückwärts oder quer übers Feld bringt so nichts.
+      const from = g.track.segments[checkpoints[(p.nextCheckpoint - 1 + n) % n]].at,
+        to = g.track.segments[checkpoints[p.nextCheckpoint]].at,
+        span = (((to - from) % L) + L) % L || L,
+        part = (((arc - from) % L) + L) % L;
+      p.progress = p.checkpoints + Math.min(0.999, part <= span ? part / span : 0);
       if (Math.abs(p.x) > 1500 || Math.abs(p.z) > 1500)
         game.input(g, id, { action: "reset" }, now);
     }
+    // Windschatten: dicht hinter jemandem auf gerader Linie gibt es etwas Zug.
+    const racing = Object.entries(g.players).filter(
+      ([id, p]) => (isBot(id) || r.connected.has(id)) && !p.finished,
+    );
+    for (const [, a] of racing) {
+      if (a.speed < 20) continue;
+      const fx = Math.sin(a.heading),
+        fz = Math.cos(a.heading);
+      for (const [, b] of racing) {
+        if (a === b) continue;
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          ahead = dx * fx + dz * fz,
+          side = Math.abs(dx * fz - dz * fx);
+        if (ahead > 3.5 && ahead < 16 && side < 2.6) {
+          a.draftUntil = now + 250;
+          break;
+        }
+      }
+    }
+    // Platzierung und Aufhol-Hilfe: wer weit hinten liegt, fährt etwas schneller.
+    const order = Object.entries(g.players).sort(
+      ([, a], [, b]) =>
+        (b.finished - a.finished) ||
+        (a.finished ? a.finishTime - b.finishTime : b.progress - a.progress),
+    );
+    const lead = order[0]?.[1].progress || 0;
+    order.forEach(([, p], i) => {
+      p.place = i + 1;
+      p.catchup = p.finished ? 0 : R.clamp((lead - p.progress - 1) / 4, 0, 1);
+    });
     if (g.collisions) {
       const all = Object.entries(g.players).filter(
         ([id, p]) =>
-          r.connected.has(id) && !p.finished && now >= (p.resetUntil || 0),
+          (isBot(id) || r.connected.has(id)) && !p.finished && now >= (p.resetUntil || 0),
       );
       for (let i = 0; i < all.length; i++)
         for (let j = i + 1; j < all.length; j++) {
@@ -162,9 +233,13 @@ const game = {
       : Math.round(g.players[id].progress * 10000),
   detail: (g, id) => {
     const p = g.players[id];
+    const field = Object.keys(g.players).length,
+      // Nur mit Bots: die Ergebnisliste zeigt Menschen, der echte Platz steht dann hier.
+      place = Object.keys(g.players).some(isBot) ? "Platz " + p.place + " von " + field + " · " : "";
     return p.finished
-      ? (p.finishTime / 1000).toFixed(2) + " s · " + g.laps + " Runden"
-      : p.lap +
+      ? place + (p.finishTime / 1000).toFixed(2) + " s"
+      : place +
+          p.lap +
           "/" +
           g.laps +
           " Runden · " +
