@@ -345,7 +345,8 @@ const runner = {
   init(ids) {
     const obstacles = [];
     let x = 650;
-    for (let i = 0; i < 45; i++) {
+    // 33 Hindernisse: das Ziel liegt bei höchstens 13 850, in 60 s (245/s) ohne Treffer erreichbar
+    for (let i = 0; i < 33; i++) {
       const type = i % 5 === 2 ? "beam" : i % 5 === 4 ? "gap" : "spike";
       obstacles.push({
         x,
@@ -353,7 +354,7 @@ const runner = {
           type === "gap" ? rand(90, 150) : type === "beam" ? 130 : rand(32, 75),
         type,
       });
-      x += rand(290, 430);
+      x += rand(290, 400);
     }
     return {
       obstacles,

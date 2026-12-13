@@ -26,3 +26,11 @@ test("Wackelturm: the press time decides, perfect sends wind, round runs until e
   g.players.b.alive = false;
   assert.equal(game.tick(g, 1 / 60, 11100, r), true);
 });
+
+test("Kantensprung: the finish is reachable within the round time without mistakes", () => {
+  const game = GAMES.runner;
+  for (let i = 0; i < 20; i++) {
+    const g = game.init(["a"]);
+    assert.ok(g.finish < 100 + 245 * game.seconds - 245 * 3, "Ziel " + g.finish);
+  }
+});
