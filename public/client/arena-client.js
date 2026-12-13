@@ -85,6 +85,7 @@
     myPick = null;
     countdownShown = -1;
     document.body.classList.add("in-game");
+    $("game").classList.add("on");
     document.body.classList.toggle("is-touch", matchMedia("(pointer:coarse)").matches);
     resize();
   }
@@ -92,6 +93,7 @@
     active = false;
     roundId = null;
     document.body.classList.remove("in-game");
+    $("game").classList.remove("on");
     $("overlay").innerHTML = "";
     $("banner").innerHTML = "";
     $("hud").innerHTML = "";

@@ -108,6 +108,28 @@
         to: b * 18,
       };
     });
+    // Boost-Felder liegen mitten auf den geradesten Abschnitten, abwechselnd links und rechts.
+    const turnAt = (i) => {
+      const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n];
+      return Math.abs(wrap(Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1])));
+    };
+    const candidates = Array.from({ length: n }, (_, i) => ({ i, bend: turnAt(i) + turnAt((i + 1) % n) }))
+      .filter(({ i }) => i > 0 && !d.shortcuts.some(([a, b]) => i >= a && i < b))
+      .sort((a, b) => a.bend - b.bend || a.i - b.i);
+    const chosen = [];
+    for (const c of candidates) {
+      if (chosen.length >= 3) break;
+      if (chosen.every((o) => Math.min(Math.abs(o.i - c.i), n - Math.abs(o.i - c.i)) >= 2)) chosen.push(c);
+    }
+    const pads = chosen
+      .sort((a, b) => a.i - b.i)
+      .map((c, k) => {
+        const s = segments[c.i * 18 + 9],
+          ux = s.dx / s.length,
+          uz = s.dz / s.length,
+          side = (k % 2 ? 1 : -1) * d.width * 0.22;
+        return { x: s.x + uz * side, z: s.z - ux * side, ux, uz, index: s.index, length: 8, width: 4.6 };
+      });
     // Checkpoints exclude a shortcut's skipped arc: both routes still pass its entry/exit.
     const checkpointIndices = Array.from(
       { length: n },
@@ -119,6 +141,7 @@
       points,
       segments,
       shortcuts,
+      pads,
       checkpointIndices,
       length,
     };
@@ -223,12 +246,28 @@
       }
       p.drift = 0;
     }
+    for (const pad of track.pads || []) {
+      const rx = p.x - pad.x,
+        rz = p.z - pad.z,
+        along = rx * pad.ux + rz * pad.uz,
+        across = rx * pad.uz - rz * pad.ux;
+      if (Math.abs(along) < pad.length / 2 && Math.abs(across) < pad.width / 2) {
+        if (now >= (p.boostUntil || 0)) p.pads = (p.pads || 0) + 1;
+        p.boostUntil = Math.max(p.boostUntil || 0, now + 1100);
+      }
+    }
+    const drafting = now < (p.draftUntil || 0),
+      catchup = clamp(p.catchup || 0, 0, 1);
+    if (drafting && road.onRoad) {
+      p.vx += fx * 5 * dt;
+      p.vz += fz * 5 * dt;
+    }
     if (now < p.boostUntil && road.onRoad) {
       p.vx += fx * 15 * dt;
       p.vz += fz * 15 * dt;
     }
     const v = Math.hypot(p.vx, p.vz),
-      cap = now < p.boostUntil ? 63 : 53;
+      cap = (now < p.boostUntil ? 63 : 53) + (drafting ? 4 : 0) + catchup * 3;
     if (v > cap) {
       p.vx *= cap / v;
       p.vz *= cap / v;

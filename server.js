@@ -436,7 +436,7 @@ const DEFAULT_SETTINGS = {
   teams: false,
   assignments: {},
   decoration: "default",
-  race: { track: "coast", laps: 3, collisions: true },
+  race: { track: "coast", laps: 3, collisions: true, bots: 0 },
   dub: { rounds: 1, listen: 8, record: 25 },
   arena: { bots: 0 },
 };
@@ -1652,6 +1652,8 @@ function createArcade({
         current.race.laps = integer(x.laps, 1, 5, current.race.laps);
         if (typeof x.collisions === "boolean")
           current.race.collisions = x.collisions;
+        if (Number.isInteger(x.bots))
+          current.race.bots = clamp(x.bots, 0, Math.max(0, Math.min(3, 8 - room.players.size)));
       }
       if (
         Array.isArray(payload?.playlist) &&

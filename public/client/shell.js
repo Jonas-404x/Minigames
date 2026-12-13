@@ -74,18 +74,21 @@
     const rows = (res.rows || []).slice().sort((a, b) => a.rank - b.rank);
     const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
     const heights = { 1: 120, 2: 86, 3: 62 };
-    const won = rows[0]?.id === me;
+    // Im Training gegen Bots stehen nur Menschen in der Liste. Den echten Platz liefert dann das Detail ("Platz 2 von 3 · …").
+    const real = (p) => Number(/^Platz (\d+) von/.exec(p?.detail || "")?.[1]) || p?.rank;
+    const solo = rows.length === 1 && real(rows[0]) > 1;
+    const won = rows[0]?.id === me && !solo;
     // Restzeit aus der Server-Antwort: returnAt und serverNow kommen aus derselben Uhr.
     const left = Math.max(0, (room.returnAt ?? 0) - (room.serverNow ?? 0));
     const secs = Math.ceil(left / 1000);
     const title = S.gameById?.(res.game)?.name || "";
     layer.innerHTML = `<div class="in">
       <p class="eyebrow">${esc(title)}</p>
-      <h2>${won ? "Du gewinnst!" : esc(rows[0]?.name || "") + " gewinnt"}</h2>
+      <h2>${won ? "Du gewinnst!" : solo ? (rows[0].id === me ? "Du wirst " : esc(rows[0].name) + " wird ") + real(rows[0]) + "." : esc(rows[0]?.name || "") + " gewinnt"}</h2>
       <div class="podium">${podium
-        .map((p, i) => `<div class="pl" style="animation-delay:${[0.15, 0, 0.3][i]}s">${FIG.svg(p.avatar?.figure, 54)}<b>${esc(p.name)}</b><div class="blk" style="height:${heights[p.rank] || 50}px">${p.rank}</div></div>`)
+        .map((p, i) => `<div class="pl" style="animation-delay:${[0.15, 0, 0.3][i]}s">${FIG.svg(p.avatar?.figure, 54)}<b>${esc(p.name)}</b><div class="blk" style="height:${heights[solo ? real(p) : p.rank] || 50}px">${solo ? real(p) : p.rank}</div></div>`)
         .join("")}</div>
-      <div class="rows">${rows.map((p) => `<div class="${p.id === me ? "me" : ""}"><span class="r">${p.rank}.</span><b>${esc(p.name)}</b><span class="d">${esc(p.detail || "")}</span></div>`).join("")}</div>
+      <div class="rows">${rows.map((p) => `<div class="${p.id === me ? "me" : ""}"><span class="r">${solo ? real(p) : p.rank}.</span><b>${esc(p.name)}</b><span class="d">${esc(p.detail || "")}</span></div>`).join("")}</div>
       <p class="note">${res.practice ? "Training: keine Coins. Für Coins braucht ihr mindestens zwei Leute." : "Coins gibt es, wenn du angemeldet bist."}</p>
       <div class="back" role="timer" aria-live="off"><div class="bar"><i></i></div><span>Zurück in die Lobby in <b>${secs}</b> s</span></div>
     </div>`;

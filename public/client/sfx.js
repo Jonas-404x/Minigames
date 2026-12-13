@@ -164,6 +164,14 @@
       note(880, 0.05, 0.04, 0.3);
     },
     win: () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => note(f, i * 0.09, 0.05, 0.6)),
+    // Rennen
+    boost: () => noise(0.45, 500, 2600, 0.045, 1.2),
+    lap: () => [659.25, 987.77].forEach((f, i) => note(f, i * 0.08, 0.05, 0.4)),
+    go: () => note(1046.5, 0, 0.07, 0.5, "triangle"),
+    bump: () => noise(0.12, 300, 160, 0.05, 2),
+    // Roher Zugang für Dauerklänge (Motor). null, wenn Ton aus oder noch gesperrt.
+    raw: () => (ready() ? { ctx, out: master } : null),
+    isOn: () => on,
   };
   addEventListener("pointerdown", init, { capture: true });
   addEventListener("keydown", init, { capture: true });

@@ -293,7 +293,9 @@
     SFX.join();
   });
 
-  const botCount = () => (S.room?.selected === "arena" ? Number(S.room?.settings?.arena?.bots) || 0 : 0);
+  const BOT_GAMES = ["arena", "race"];
+  const botCount = () => (BOT_GAMES.includes(S.room?.selected) ? Number(S.room?.settings?.[S.room.selected]?.bots) || 0 : 0);
+  const TRACKS = { coast: "Küstenkurs", alpine: "Alpenkehren", night: "Hafen bei Nacht" };
   let lastIds = new Set();
   function renderMembers() {
     const room = S.room,
@@ -319,7 +321,7 @@
       rows.push(`<div class="m bot"><span class="fig-wrap">${FIG.svg(botFigs[i], 30, { ring: "#3a2b20" })}</span><span class="n"><span class="t">Bot ${["Kalle", "Pia", "Rudi"][i]}</span></span><span class="st wait">${ICON.bot}</span>${host ? `<button class="kick" type="button" data-unbot aria-label="Bot entfernen" title="Bot entfernen">${ICON.x}</button>` : ""}</div>`);
     const total = players.length + bots;
     if (total < MAX) {
-      const canBot = host && room.selected === "arena" && bots < 3 && total < MAX;
+      const canBot = host && BOT_GAMES.includes(room.selected) && bots < 3 && total < MAX;
       rows.push(`<div class="m free"><span>Platz frei</span>${canBot ? `<button class="chip-btn" type="button" data-bot><span class="ico">${ICON.bot}</span>Bot dazu</button>` : ""}</div>`);
     }
     $("members").innerHTML = `<h3><span>Am Tisch</span><span class="num">${total} von ${MAX}</span></h3>` + rows.join("");
@@ -335,7 +337,9 @@
     if (e.target.closest("[data-unbot]")) return setBots(botCount() - 1);
   });
   async function setBots(n) {
-    const r = await rpc("settings", { arena: { bots: Math.max(0, Math.min(3, n)) } });
+    const game = S.room?.selected;
+    if (!BOT_GAMES.includes(game)) return;
+    const r = await rpc("settings", { [game]: { bots: Math.max(0, Math.min(3, n)) } });
     if (!r.ok) toast(r.error || "Das geht gerade nicht.", true);
     else SFX.pick(n);
   }
@@ -353,7 +357,13 @@
     let opts = "";
     if (g.ready) {
       const bots = botCount();
-      opts = `<span class="opt">${esc(g.minutes)}</span><span class="opt">Runden <b class="num">7</b></span><span class="opt">Steuerung <b>${matchMedia("(pointer:coarse)").matches ? "Touch" : esc(g.controls)}</b></span>
+      const edit = host && id === room.selected,
+        rs = room.settings?.race || {};
+      const rounds =
+        g.id === "race"
+          ? `<span class="opt">Strecke ${edit ? `<button type="button" class="pick" data-track>${esc(TRACKS[rs.track] || TRACKS.coast)}</button>` : `<b>${esc(TRACKS[rs.track] || TRACKS.coast)}</b>`}</span><span class="opt">Runden <b class="num">${rs.laps || 3}</b>${edit ? `<button type="button" data-laps="-1" aria-label="Eine Runde weniger" ${(rs.laps || 3) <= 1 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-laps="1" aria-label="Eine Runde mehr" ${(rs.laps || 3) >= 5 ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`
+          : `<span class="opt">Runden <b class="num">7</b></span>`;
+      opts = `<span class="opt">${esc(g.minutes)}</span>${rounds}<span class="opt">Steuerung <b>${matchMedia("(pointer:coarse)").matches ? "Touch" : esc(g.controls)}</b></span>
         <span class="opt">Bots <b class="num">${bots}</b>${host && id === room.selected ? `<button type="button" data-bots="-1" aria-label="Bot weniger" ${bots <= 0 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-bots="1" aria-label="Bot mehr" ${bots >= 3 || room.players.length + bots >= MAX ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`;
     }
     el.innerHTML = `<div class="art"><div class="art">${ART[g.art] || ""}</div></div>
@@ -370,7 +380,20 @@
   $("chosen").addEventListener("click", (e) => {
     const b = e.target.closest("[data-bots]");
     if (b && !b.disabled) setBots(botCount() + Number(b.dataset.bots));
+    const rs = S.room?.settings?.race || {};
+    const l = e.target.closest("[data-laps]");
+    if (l && !l.disabled) raceSetting({ laps: Math.max(1, Math.min(5, (rs.laps || 3) + Number(l.dataset.laps))) });
+    if (e.target.closest("[data-track]")) {
+      const ids = Object.keys(TRACKS);
+      raceSetting({ track: ids[(ids.indexOf(rs.track || "coast") + 1) % ids.length] });
+    }
   });
+
+  async function raceSetting(x) {
+    const r = await rpc("settings", { race: x });
+    if (!r.ok) toast(r.error || "Das geht gerade nicht.", true);
+    else SFX.pick(2);
+  }
 
   function renderShelf() {
     const room = S.room,
