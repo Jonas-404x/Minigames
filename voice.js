@@ -32,10 +32,22 @@ function features(pcm) {
     for (let j = 0; j < 256; j++) energy += samples[at + j] ** 2;
     energy = Math.sqrt(energy / 256);
     maximum = Math.max(maximum, energy);
+    frames.push({ at, energy, pitch: null });
+  }
+  // Grundrauschen schätzen: das leiseste Zehntel der Aufnahme. Alles darunter ist Raum, nicht Stimme.
+  const floor = Math.min(
+    [...frames].map((f) => f.energy).sort((x, y) => x - y)[Math.floor(frames.length * 0.1)] || 0,
+    maximum * 0.5,
+  );
+  for (const f of frames) {
+    const at = f.at,
+      energy = f.energy;
     let best = 0,
       bestLag = 0;
-    if (energy > 0.008) {
-      for (let lag = 20; lag <= 100; lag++) {
+    const corrs = [];
+    // 13 bis 100 Samples Abstand: etwa 80 bis 615 Hz, also auch Kinder- und Kopfstimmen.
+    if (energy > 0.003 && energy > floor * 2) {
+      for (let lag = 13; lag <= 100; lag++) {
         let dot = 0,
           a = 0,
           b = 0;
@@ -47,24 +59,36 @@ function features(pcm) {
           b += y * y;
         }
         const corr = dot / Math.sqrt(a * b + 1e-12);
+        corrs[lag] = corr;
         if (corr > best) {
           best = corr;
           bestLag = lag;
         }
       }
+      // Oktavfehler vermeiden: der kürzeste Abstand mit fast gleich guter Ähnlichkeit ist der Grundton.
+      for (let lag = 14; lag < bestLag; lag++)
+        if (corrs[lag] >= best * 0.88 && corrs[lag] >= corrs[lag - 1] && corrs[lag] >= corrs[lag + 1]) {
+          bestLag = lag;
+          break;
+        }
+      // Feinere Tonhöhe zwischen zwei ganzen Abständen
+      const l = corrs[bestLag - 1],
+        c = corrs[bestLag],
+        r = corrs[bestLag + 1];
+      let exact = bestLag;
+      if (l !== undefined && r !== undefined && l - 2 * c + r < 0) exact += clamp((0.5 * (l - r)) / (l - 2 * c + r), -0.5, 0.5);
+      f.pitch = best > 0.5 ? 12 * Math.log2(RATE / exact) : null;
     }
-    frames.push({
-      energy,
-      pitch: best > 0.5 ? 12 * Math.log2(RATE / bestLag) : null,
-    });
+    f.level = Math.max(0, energy - floor);
   }
   if (maximum < 0.008)
     throw Error(
       "Die Aufnahme ist zu leise. Mikrofon prüfen und lauter sprechen.",
     );
-  let first = frames.findIndex((f) => f.energy > maximum * 0.1),
+  const peak = Math.max(...frames.map((f) => f.level)) || 1e-9;
+  let first = frames.findIndex((f) => f.level > peak * 0.1),
     last = frames.length - 1;
-  while (last > first && frames[last].energy < maximum * 0.1) last--;
+  while (last > first && frames[last].level < peak * 0.1) last--;
   const trimmed = frames.slice(Math.max(0, first - 1), last + 2),
     pitches = trimmed.filter((f) => f.pitch !== null).map((f) => f.pitch);
   if (pitches.length < 3)
@@ -75,7 +99,7 @@ function features(pcm) {
   return {
     duration: trimmed.length * 0.02,
     frames: trimmed.map((f) => [
-      Math.sqrt(f.energy / maximum),
+      Math.sqrt(f.level / peak),
       f.pitch === null ? 0 : clamp((f.pitch - center) / 12, -2, 2),
       f.pitch === null ? 0 : 1,
     ]),
@@ -99,9 +123,9 @@ function similarity(a, b) {
       const x = a.frames[i - 1],
         y = b.frames[j - 1];
       const cost =
-        Math.abs(x[0] - y[0]) * 0.55 +
-        Math.min(1, Math.abs(x[1] - y[1])) * 0.3 +
-        Math.abs(x[2] - y[2]) * 0.15;
+        Math.abs(x[0] - y[0]) * 0.45 +
+        // Tonhöhe nur vergleichen, wo beide klar klingen; sonst zählt nur, ob überhaupt Stimme da ist.
+        (x[2] && y[2] ? Math.min(1, Math.abs(x[1] - y[1])) * 0.4 : Math.abs(x[2] - y[2]) * 0.3);
       current[j] =
         cost + Math.min(previous[j], previous[j - 1], current[j - 1]);
     }
