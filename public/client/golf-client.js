@@ -60,7 +60,8 @@
     cardKey = "",
     cardCount = -1,
     lastResultAt = 0,
-    hudKey = "";
+    hudKey = "",
+    swing = null; // Schwung des Schlägers nach einem Schlag
   const player = (id) => S.room?.players.find((p) => p.id === id);
   const nameOf = (id) => player(id)?.name || "?";
   const figOf = (id) => player(id)?.avatar?.figure;
@@ -180,6 +181,8 @@
     const v = G.launch(dx, dy);
     if (!v) return;
     socket.emit("input", { roundId, action: "shoot", dx, dy });
+    const len = Math.hypot(dx, dy) || 1;
+    swing = { at: performance.now(), x: own.x, y: own.y, ux: dx / len, uy: dy / len, pull: len };
     Object.assign(own, v);
     ownMode = "rolling";
     trail = [{ x: own.x, y: own.y }];
@@ -336,6 +339,31 @@
         }
       }
     }
+    // Beschleuniger: Pfeile laufen in Schubrichtung
+    for (const b of course.boosts || []) {
+      ctx.fillStyle = "rgba(255,248,236,.13)";
+      rr(b.x, b.y, b.w, b.h, 12);
+      ctx.fill();
+      ctx.save();
+      rr(b.x, b.y, b.w, b.h, 12);
+      ctx.clip();
+      ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+      ctx.rotate(Math.atan2(b.dy, b.dx));
+      const span = Math.hypot(b.w, b.h),
+        off = ((now * 70) % 34) - span / 2;
+      ctx.strokeStyle = "rgba(242,182,50,.85)";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let x = off; x < span / 2; x += 34) {
+        ctx.beginPath();
+        ctx.moveTo(x - 9, -14);
+        ctx.lineTo(x + 4, 0);
+        ctx.lineTo(x - 9, 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     // Wasser mit Wellen
     for (const b of course.water) {
       ctx.fillStyle = "#3b82b8";
@@ -363,16 +391,55 @@
     ctx.arc(hx, hy, 12, 0, Math.PI * 2);
     ctx.fill();
     // Wände mit Schatten und Oberkante
-    for (const b of G.walls(course, time)) {
+    G.walls(course, time).forEach((b, i) => {
+      const gate = i >= course.walls.length;
       ctx.fillStyle = "rgba(0,0,0,.22)";
       rr(b.x + 5, b.y + 6, b.w, b.h, 5);
       ctx.fill();
-      ctx.fillStyle = th.wall;
+      ctx.fillStyle = gate ? "#e8662c" : th.wall;
       rr(b.x, b.y, b.w, b.h, 5);
       ctx.fill();
+      if (gate) {
+        // Warnstreifen auf beweglichen Toren
+        ctx.save();
+        rr(b.x, b.y, b.w, b.h, 5);
+        ctx.clip();
+        ctx.strokeStyle = "rgba(255,248,236,.55)";
+        ctx.lineWidth = 6;
+        for (let k = -b.w; k < b.h + b.w; k += 16) {
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y + k);
+          ctx.lineTo(b.x + b.w, b.y + k + b.w);
+          ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
       ctx.fillStyle = th.wallTop;
       rr(b.x + 3, b.y + 3, b.w - 6, Math.min(8, b.h - 6), 3);
       ctx.fill();
+    });
+    // Schräge Banden
+    ctx.lineCap = "round";
+    for (const r of course.rails || []) {
+      const t = (r.t || 7) * 2;
+      ctx.strokeStyle = "rgba(0,0,0,.22)";
+      ctx.lineWidth = t;
+      ctx.beginPath();
+      ctx.moveTo(r.x1 + 5, r.y1 + 6);
+      ctx.lineTo(r.x2 + 5, r.y2 + 6);
+      ctx.stroke();
+      ctx.strokeStyle = th.wall;
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
+      ctx.strokeStyle = th.wallTop;
+      ctx.lineWidth = Math.max(3, t * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.stroke();
     }
     // Pilz-Bumper
     for (const b of course.bumpers) {
@@ -444,6 +511,7 @@
     if (own && p && !p.finished && !(ownMode === "wait" && Math.hypot(own.x - hx, own.y - hy) < 2)) {
       if (aim) drawAim(course, time);
       ball(own.x, own.y, colorOf(meId()), 1, null, s);
+      if (canShoot() || aim) club(course, now);
       // Bereit-Ring, wenn man schlagen kann
       if (canShoot() && !aim) {
         ctx.strokeStyle = `rgba(255,255,255,${0.35 + Math.sin(now * 4) * 0.2})`;
@@ -453,7 +521,79 @@
         ctx.stroke();
       }
     }
+    // Schwung nach dem Schlag: der Schläger schwingt durch und blendet aus
+    if (swing) {
+      const k = (performance.now() - swing.at) / 1000;
+      if (k > 0.6) swing = null;
+      else {
+        const back = 12 + swing.pull * 46,
+          d = k < 0.08 ? back * (1 - k / 0.08) : -Math.min(G.R + 30, (k - 0.08) * 300);
+        ctx.globalAlpha = k < 0.3 ? 1 : 1 - (k - 0.3) / 0.3;
+        putter(swing.x, swing.y, -swing.ux, -swing.uy, d);
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.restore();
+  }
+  // Putter in der Draufsicht: Kopf quer hinter dem Ball, Schaft zum Spieler hin
+  function putter(x, y, ux, uy, d) {
+    const hx = x + ux * (G.R + 7 + d),
+      hy = y + uy * (G.R + 7 + d),
+      px = -uy,
+      py = ux;
+    // Schaft: vom Kopf schräg nach hinten zur Hand
+    const gx = hx - ux * 30 + px * 64,
+      gy = hy - uy * 30 + py * 64;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(0,0,0,.25)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(hx + 3, hy + 5);
+    ctx.lineTo(gx + 3, gy + 5);
+    ctx.stroke();
+    ctx.strokeStyle = "#cfd4db";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(gx, gy);
+    ctx.stroke();
+    // Griff
+    ctx.strokeStyle = "#2b1f17";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(hx + (gx - hx) * 0.72, hy + (gy - hy) * 0.72);
+    ctx.lineTo(gx, gy);
+    ctx.stroke();
+    // Kopf
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(Math.atan2(uy, ux));
+    ctx.fillStyle = "rgba(0,0,0,.25)";
+    rr(-4, -13 + 4, 9, 26, 3);
+    ctx.fill();
+    ctx.fillStyle = "#e9ecef";
+    rr(-5, -14, 9, 28, 3);
+    ctx.fill();
+    ctx.fillStyle = "#8a929c";
+    rr(-5, -14, 3, 28, 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function club(course, now) {
+    let ux, uy, d;
+    if (aim) {
+      const len = Math.hypot(aim.dx, aim.dy) || 1;
+      ux = -aim.dx / len;
+      uy = -aim.dy / len;
+      d = 4 + len * 46;
+    } else {
+      const h = course.hole,
+        a = Math.atan2(h.y - own.y, h.x - own.x);
+      ux = -Math.cos(a);
+      uy = -Math.sin(a);
+      d = 2 + Math.sin(now * 2.2) * 1.5;
+    }
+    putter(own.x, own.y, ux, uy, d);
   }
   function ball(x, y, color, alpha, label, s) {
     ctx.globalAlpha = alpha;

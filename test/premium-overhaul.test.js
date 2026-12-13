@@ -13,33 +13,41 @@ const round = (ids) => ({
 // Actual strokes, found by route search, replayed through the authoritative game adapter.
 const golfSolutions = [
   [
-    { dx: -0.647644765, dy: -0.268263232 },
-    { dx: 0.35050283, dy: 0.607088707 },
-    { dx: -0.436557544, dy: -0.2916984 },
+    { dx: -0.623538291, dy: -0.36 },
+    { dx: 0.681789693, dy: 0.231436415 },
   ],
   [
-    { dx: 0.687536043, dy: 0.136759404 },
-    { dx: 0.436557544, dy: 0.2916984 },
+    { dx: 0.86, dy: 0 },
+    { dx: 0.965925826, dy: 0.258819045 },
   ],
   [
-    { dx: 0.701005659, dy: 0.0 },
-    { dx: 0.230725344, dy: 0.0 },
+    { dx: 0.794536398, dy: 0.329107752 },
   ],
   [
-    { dx: 0.687536043, dy: 0.136759404 },
-    { dx: 0.181433585, dy: -0.677119459 },
-    { dx: -0.432833363, dy: 0.028369423 },
+    { dx: -0.718458425, dy: -0.047090253 },
+    { dx: 0.498929462, dy: 0.032701565 },
   ],
   [
-    { dx: 0.701005659, dy: 0.0 },
-    { dx: 0.230725344, dy: 0.0 },
+    { dx: 0.946930129, dy: 0.321439465 },
+    { dx: -0.79335334, dy: 0.608761429 },
+    { dx: 0.98078528, dy: 0.195090322 },
   ],
   [
-    { dx: 0.22533091, dy: -0.663803362 },
-    { dx: 0.268263232, dy: 0.647644765 },
-    { dx: -0.536427347, dy: -0.309706467 },
+    { dx: 0.72, dy: 0 },
   ],
 ];
+// Feste Testbahn mit der Geometrie der früheren ersten beiden Bahnen: prüft die Physik,
+// unabhängig davon, wie die Bahnen im Spiel gerade aussehen.
+const physicsCourse = {
+  walls: [
+    { x: 335, y: 205, w: 30, h: 295 },
+    { x: 565, y: 0, w: 30, h: 285 },
+  ],
+  sand: [{ x: 150, y: 60, w: 145, h: 105 }],
+  water: [{ x: 340, y: 315, w: 240, h: 155 }],
+  bumpers: [],
+  hole: { x: 805, y: 95 },
+};
 test("Golf: all six designed courses are playable within par using actual strokes", () => {
   for (const [index, c] of G.courses.entries()) {
     const g = GAMES.golf.init(["a"], 0),
@@ -65,7 +73,7 @@ test("Golf: all six designed courses are playable within par using actual stroke
   }
 });
 test("Golf: high-speed walls and embedded balls resolve safely; sand slows and water returns to last lie", () => {
-  const c = G.courses[0],
+  const c = physicsCourse,
     ball = { x: 320, y: 280, vx: 650, vy: 0 };
   G.stepBall(ball, 0.1, c, 0);
   assert.ok(ball.x < 326);
@@ -79,11 +87,13 @@ test("Golf: high-speed walls and embedded balls resolve safely; sand slows and w
   G.stepBall(fair, 0.1, c, 0);
   assert.ok(sandy.vx < fair.vx);
   const g = GAMES.golf.init(["a"], 0),
-    p = g.players.a;
+    p = g.players.a,
+    wet = G.courses.findIndex((course) => course.water.length),
+    pond = G.courses[wet].water[0];
   Object.assign(p, {
-    hole: 1,
-    x: 350,
-    y: 330,
+    hole: wet,
+    x: pond.x + pond.w / 2,
+    y: pond.y + pond.h / 2,
     vx: 10,
     vy: 0,
     lie: { x: 100, y: 100 },
@@ -120,7 +130,7 @@ test("Golf: first finish opens 30 seconds for the crew; completed holes and stro
   assert.ok(GAMES.golf.score(g, "a") > GAMES.golf.score(g, "b"));
 });
 test("Golf: preview uses the same bounce path; invalid power cannot corrupt the world", () => {
-  const c = G.courses[0],
+  const c = physicsCourse,
     p = { x: 310, y: 370, vx: 0, vy: 0 },
     path = G.preview(p, 1, 0, c, 0),
     ball = { ...p, ...G.launch(1, 0) };

@@ -110,7 +110,9 @@ module.exports = {
     t: g.t,
     players: g.players,
     finishAt: g.finishAt,
-    gates: G.courses.map((c) => (c.gate ? G.walls(c, g.t).at(-1) : null)),
+    gates: G.courses.map((c) =>
+      G.gatesOf(c).length ? G.walls(c, g.t).slice(c.walls.length) : null,
+    ),
   }),
   scorecards: (g) => ({
     courses: G.courses.map((c) => ({ name: c.name, par: c.par })),
