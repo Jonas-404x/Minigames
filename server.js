@@ -579,8 +579,17 @@ function createArcade({
     changed: (maintenance) => io.emit("games:maintenance", maintenance),
   });
   async function prepareSize(room, practice) {
-    if (practice)
-      throw Error("Die Tageschallenge benötigt mindestens zwei Spieler.");
+    // Training allein: zufällige Paare, nie gewertet, ohne Tages-Anspruch.
+    if (practice) {
+      const Size = require("./size-game");
+      room.daily = {
+        set: Size.daily(Size.dayKey(clock()), 1000 + crypto.randomInt(1e6), "gig-size-practice"),
+        eligible: Object.fromEntries([...room.players.keys()].map((id) => [id, false])),
+        roundId: crypto.randomUUID(),
+        reserved: true,
+      };
+      return;
+    }
     const phase = room.phase,
       ids = [...room.players.keys()].join(",");
     const daily = await accounts.developer.getDaily(clock()),
@@ -1915,6 +1924,8 @@ function createArcade({
         });
       if (
         room.settings.mode !== "party" &&
+        // Size it up hat ein eigenes Solo-Training mit Zufallspaaren
+        !(practice && payload.game === "sizeup") &&
         room.players.size < (GAMES[payload.game].minPlayers || 1)
       )
         return reply(ack, {

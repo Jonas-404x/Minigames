@@ -46,7 +46,9 @@
     { id: "typing", art: "typing", name: "Tastenfieber", h: "brick", tag: "2–8 · Tippen", short: "Alle tippen denselben Text um die Wette.", news: "Fehlerfreie Serien schicken Stolperwörter" },
     { id: "stack", art: "stack", name: "Wackelturm", h: "teal", tag: "2–8 · Timing", short: "Wandernde Blöcke stapeln. Was übersteht, wird abgeschnitten.", news: "Perfekte Treffer schicken den anderen Wind" },
     { id: "runner", art: "gap", name: "Kantensprung", h: "orange", tag: "2–8 · Timing", short: "Springen, doppelt springen, ducken. Timing schlägt Dauertippen.", news: "Alle auf einer Strecke, Fallen für die Verfolger" },
-    { id: "sizeup", art: "size", name: "Size it up", h: "plum", tag: "2–8 · Schätzen", short: "Zieh einen Gegenstand auf die Größe, die du schätzt. Fünf neue Paare jeden Tag.", news: "Wetten, wer am nächsten dran liegt" },
+    { id: "sizeup", art: "size", name: "Size it up", h: "plum", tag: "2–8 · Schätzen", short: "Zieh einen Gegenstand auf die Größe, die du schätzt. Fünf neue Paare jeden Tag.",
+      how: [["Schätzen", "Zieh den zweiten Gegenstand so groß, wie er neben dem ersten wirklich wäre."], ["Abgeben", "Alle schätzen verdeckt. Je näher dran, desto mehr Punkte, bis 100 pro Paar."], ["Auflösen", "Er wächst auf die echte Größe, eure Schätzungen erscheinen als Umrisse."]],
+      minutes: "ca. 3 Min", controls: "Ziehen oder Pfeiltasten", ready: true, news: "Neue Bühne mit Umrissen aller Schätzungen" },
   ];
   const gameById = (id) => GAMES.find((g) => g.id === id);
 
