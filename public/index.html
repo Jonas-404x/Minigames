@@ -1,718 +1,147 @@
 <!doctype html>
 <html lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#111316" />
-    <meta
-      name="description"
-      content="MultiplayerGames-GiG: euer Spieleabend mit Meme Dub Studio, Sketch & Guess, 3D-Rennen und 24 weiteren Spielen."
-    />
-    <title>MultiplayerGames-GiG</title>
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/accounts.css" />
-    <link rel="stylesheet" href="/crew-update.css" />
-    <link rel="stylesheet" href="/avatar-motion.css" />
-    <link rel="stylesheet" href="/quality-ui.css" />
-    <link rel="icon" href="/favicon.svg?v=7.3" type="image/svg+xml" />
-    <link rel="stylesheet" href="/premium-games.css" />
-    <link rel="stylesheet" href="/social.css" />
-    <link rel="stylesheet" href="/community.css" />
-    <link rel="stylesheet" href="/developer.css" />
-  </head>
-  <body>
-    <div class="shell">
-      <header>
-        <a class="brand" href="/" aria-label="MultiplayerGames-GiG Startseite"
-          ><span class="brand-mark" aria-hidden="true"
-            ><img src="/favicon.svg?v=7.3" alt="" /></span
-          ><span>MultiplayerGames<span class="brand-gig">-GiG</span></span></a
-        >
-        <div class="header-right">
-          <div class="language-picker" translate="no">
-            <select
-              id="languagePicker"
-              class="screen-reader"
-              aria-hidden="true"
-              tabindex="-1"
-            >
-              <option value="de">🇩🇪 Deutsch</option>
-              <option value="en">🇬🇧 English</option>
-            </select>
-            <details id="languageMenu">
-              <summary aria-label="Sprache / Language">
-                <img
-                  id="selectedLanguageFlag"
-                  src="/flags/de.svg"
-                  alt=""
-                /><span id="selectedLanguageLabel">Deutsch</span
-                ><span aria-hidden="true">⌄</span>
-              </summary>
-              <div class="language-options">
-                <button type="button" data-language="de">
-                  <img src="/flags/de.svg" alt="" />Deutsch</button
-                ><button type="button" data-language="en">
-                  <img src="/flags/gb.svg" alt="" />English
-                </button>
-              </div>
-            </details>
-          </div>
-          <div id="accountBar" class="account-bar">
-            <button id="loginButton" class="quiet">Login</button
-            ><button id="registerButton">Konto erstellen</button>
-          </div>
-          <button
-            id="soundToggle"
-            class="quiet sound-button"
-            aria-pressed="true"
-            title="Effekte und Soundboard umschalten"
-          >
-            ♫ <span>SFX an</span>
-          </button>
-          <div id="network" class="network">
-            <span class="dot"></span><span id="networkText">Verbinden</span>
-          </div>
-          <button id="leave" class="quiet" hidden>Lobby verlassen ↗</button>
-        </div>
-      </header>
-      <main>
-        <section id="home">
-          <div class="welcome">
-            <div class="intro">
-              <div class="eyebrow">SPIELEABEND, ABER GUT.</div>
-              <h1>Alle da.<br />Alles drin.</h1>
-              <p>
-                Zeichnen, nachsprechen, um die Wette fahren.<br />Die besten
-                Geschichten entstehen zwischen zwei Runden.
-              </p>
-              <div class="intro-tags">
-                <span>27 Spiele</span><span>Bis zu 8 Freunde</span
-                ><span>Euer eigener Raum</span>
-              </div>
-              <div class="hero-collage">
-                <div class="hero-preview">
-                  <img src="/previews/covers/dub.webp" alt="Meme Dub Studio" />
-                  <div class="hero-preview-caption">
-                    <span
-                      ><small>EUER NÄCHSTER INSIDER</small
-                      ><strong>Meme Dub Studio</strong></span
-                    ><span>↗</span>
-                  </div>
-                </div>
-                <div class="hero-preview secondary">
-                  <img src="/previews/covers/draw.webp" alt="Sketch & Guess" />
-                  <div class="hero-preview-caption">
-                    <strong>Sketch & Guess</strong><span>✎</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <form id="entryForm" class="entry-card">
-              <span class="eyebrow">01 / REINKOMMEN</span>
-              <h2>Platz für <br />deine Leute.</h2>
-              <p>Starte eine Lobby oder komm mit dem Code dazu.</p>
-              <button id="homeAvatar" type="button" class="avatar-entry">
-                <span id="homeAvatarPreview"></span
-                ><span
-                  >Dein Look <small>Avatar zusammenstellen ↗</small></span
-                ></button
-              ><label for="name">Spielername</label
-              ><input
-                id="name"
-                maxlength="20"
-                placeholder="Wie heißt du?"
-                autocomplete="nickname"
-                required
-              /><button id="create" type="button" class="primary">
-                Lobby erstellen <span>↗</span>
-              </button>
-              <div class="divider">ODER BEITRETEN</div>
-              <label for="code">Raumcode</label>
-              <div class="join-row">
-                <input
-                  id="code"
-                  maxlength="6"
-                  placeholder="ABC234"
-                  autocomplete="off"
-                  spellcheck="false"
-                /><button type="submit">Beitreten →</button>
-              </div>
-              <p class="entry-note">
-                Teile den Code nur mit deinen Mitspielern.
-              </p>
-            </form>
-          </div>
-          <section class="open-source-note" aria-labelledby="openSourceTitle">
-            <span class="eyebrow">FÜR EUREN SPIELEABEND</span>
-            <h2 id="openSourceTitle">Open Source. Für euch gemacht.</h2>
-            <p class="open-source-promises">
-              <span>100 % gratis</span><span>Keine Werbung</span
-              ><span>Kein Download</span>
-            </p>
-            <p>
-              GiG wird offen entwickelt. Schau in den Code oder bring deine
-              Ideen mit.
-            </p>
-            <div class="open-source-actions">
-              <a
-                class="primary"
-                href="https://github.com/Jonaz123187/Minigames"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Auf GitHub ansehen ↗</a
-              ><button type="button" id="homeSuggest" class="quiet">
-                Verbesserung vorschlagen
-              </button>
-            </div>
-          </section>
-          <div class="home-feature-strip">
-            <span><b>01</b> Lobby öffnen</span
-            ><span><b>02</b> Freunde einladen</span
-            ><span><b>03</b> Bereit drücken. Losspielen.</span>
-          </div>
-        </section>
-        <section id="lobby" hidden>
-          <div class="lobby-top">
-            <div>
-              <div class="eyebrow">
-                EURE SESSION <span id="sessionMode">/ LOBBY</span>
-              </div>
-              <h1>Was spielen wir?</h1>
-            </div>
-            <div class="lobby-invite">
-              <button
-                id="copyCode"
-                class="code-button"
-                title="Raumcode kopieren"
-              >
-                <span>RAUMCODE</span><strong id="roomCode" class="mono"></strong
-                ><span>⧉</span></button
-              ><button
-                id="revealCode"
-                class="quiet"
-                aria-label="Raumcode anzeigen"
-                aria-pressed="false"
-              >
-                Anzeigen</button
-              ><button id="invite" class="quiet">Einladungslink ↗</button>
-            </div>
-          </div>
-          <div class="lobby-grid">
-            <aside class="lobby-sidebar">
-              <div class="panel crew-panel">
-                <div class="panel-title">
-                  <span>Am Start</span><span id="playerCount"></span>
-                </div>
-                <div id="players"></div>
-                <div class="crew-actions">
-                  <button id="readyButton" class="primary">
-                    Jetzt bereit machen</button
-                  ><button id="editAvatar" class="quiet" title="Avatar ändern">
-                    Dein Look ↗
-                  </button>
-                </div>
-                <p id="hostHint" class="host-hint"></p>
-              </div>
-              <div id="lobbyStatus" class="lobby-status" role="status"></div>
-              <div class="panel soundboard-panel">
-                <div class="panel-title">Soundboard</div>
-                <div id="customSounds" class="soundboard"></div>
-                <button id="manageSounds" class="quiet">
-                  Eigene Sounds & Slots →</button
-                ><label class="small"
-                  ><input id="muteBoards" type="checkbox" /> Soundboards
-                  stummschalten</label
-                >
-              </div>
-              <div
-                id="crewProgress"
-                class="panel crew-progress"
-                aria-label="Fortschritt eurer Crew"
-              ></div>
-              <div id="lastRound" class="panel last-round" hidden></div>
-              <details id="advanced" class="advanced">
-                <summary>Hinweise zum Training</summary>
-                <label class="practice-label"
-                  ><input id="practice" type="checkbox" /> Solo-Training
-                  aktivieren</label
-                >
-                <p>
-                  Übe allein ohne Session-Punkte. Spiele, die mehrere Personen
-                  benötigen, bleiben gesperrt.
-                </p>
-              </details>
-            </aside>
-            <div class="game-library">
-              <div class="session-controls">
-                <div>
-                  <span class="eyebrow">ABENDPLAN</span>
-                  <h3>Eine Runde oder ein ganzer Spieleabend?</h3>
-                </div>
-                <div id="sessionModes" class="segmented">
-                  <button data-mode="single">Einzelspiel</button
-                  ><button data-mode="party">Party-Playlist</button>
-                </div>
-              </div>
-              <p id="partyHint" class="muted small" hidden>
-                Fünf verschiedene Spiele, zufällig gezogen. Einmal bereitmachen,
-                gemeinsam durchspielen, Gesamtsieger feiern.
-              </p>
-              <div id="selectedGame" class="selection-panel"></div>
-              <div id="monsterSetup" class="panel settings-panel" hidden>
-                <div class="panel-title">Monster Trails · Strecke & Garage</div>
-                <div class="settings-row">
-                  <label
-                    >Strecke<select id="monsterTrack">
-                      <option value="meadow">Wiesen-Wahnsinn</option>
-                      <option value="canyon">Canyon Club</option>
-                      <option value="frost">Frosty Run</option>
-                    </select></label
-                  ><button id="openGarage">Meine Garage →</button>
-                </div>
-                <p class="muted small">
-                  Geisterrennen · Gemeinsame Fahrzeugwerte vom Spieler mit den
-                  wenigsten Upgrades. Gäste fahren mit Basiswerten. Training
-                  bringt keine Coins.
-                </p>
-              </div>
-              <div id="raceSetup" class="panel settings-panel" hidden>
-                <div class="panel-title">Grand Prix · Rennleitung</div>
-                <div class="settings-row">
-                  <label
-                    >Strecke<select id="raceTrack">
-                      <option value="coast">Coastal Club</option>
-                      <option value="alpine">Alpine Switchback</option>
-                      <option value="night">Midnight Docks</option>
-                    </select></label
-                  ><label
-                    >Runden<select id="raceLaps">
-                      <option>1</option>
-                      <option>2</option>
-                      <option selected>3</option>
-                      <option>4</option>
-                      <option>5</option>
-                    </select></label
-                  ><label class="checkbox-label"
-                    ><input id="raceCollisions" type="checkbox" checked />
-                    Fahrzeugkollisionen</label
-                  >
-                </div>
-                <p id="trackDescription" class="muted small"></p>
-              </div>
-              <div id="dubSetup" class="panel dub-setup" hidden>
-                <div class="panel-title">
-                  <span>Dub Studio · Clip-Pool</span
-                  ><span id="poolCount"></span>
-                </div>
-                <p id="clipStatus" class="muted small"></p>
-                <div class="settings-row">
-                  <label>Runden<select id="dubRounds"></select></label
-                  ><label
-                    >Vorbereitung<select id="dubListen">
-                      <option value="4">4 s</option>
-                      <option value="8" selected>8 s</option>
-                      <option value="12">12 s</option>
-                      <option value="15">15 s</option>
-                    </select></label
-                  ><label
-                    >Aufnahmefenster<select id="dubRecord">
-                      <option value="15">15 s</option>
-                      <option value="25" selected>25 s</option>
-                      <option value="40">40 s</option>
-                    </select></label
-                  >
-                </div>
-                <div id="clipHostControls">
-                  <div id="clipDrop" class="drop-zone">
-                    <strong>Clips hier ablegen</strong
-                    ><span
-                      >Mehrere Dateien · WAV, MP3, OGG · bis zu 24
-                      Vorlagen</span
-                    ><label class="file-button" for="clipFile"
-                      >Dateien auswählen</label
-                    ><input
-                      id="clipFile"
-                      type="file"
-                      accept="audio/*"
-                      multiple
-                    />
-                  </div>
-                  <div class="clip-trim">
-                    <label
-                      >Start je Datei (s)<input
-                        id="clipStart"
-                        type="number"
-                        min="0"
-                        step="0.1"
-                        value="0" /></label
-                    ><label
-                      >Clip-Länge (s)<input
-                        id="clipLength"
-                        type="number"
-                        min="0.3"
-                        max="6"
-                        step="0.1"
-                        value="6" /></label
-                    ><button id="clipPreview" type="button">
-                      Ersten Clip anhören</button
-                    ><button id="clipShare" type="button" class="primary">
-                      Auswahl zum Pool hinzufügen
-                    </button>
-                  </div>
-                  <progress
-                    id="uploadProgress"
-                    value="0"
-                    max="1"
-                    hidden
-                  ></progress>
-                  <div class="pool-actions">
-                    <button id="referenceRecord" type="button" class="quiet">
-                      ● Vorlage einsprechen</button
-                    ><button id="resetPool" type="button" class="quiet">
-                      Gespielte Clips wieder freigeben
-                    </button>
-                  </div>
-                </div>
-                <div id="clipPool" class="clip-pool"></div>
-                <p class="small muted">
-                  Zufällige Reihenfolge, keine Wiederholung. Automatischer
-                  Soundmatch; ab 4 Spielern zusätzlich Publikumsvoting (+150
-                  Matchpunkte). Eigene oder freigegebene Clips verwenden.
-                </p>
-              </div>
-              <div class="game-section-top">
-                <div>
-                  <span class="eyebrow">ENTDECKEN</span>
-                  <h2>Für jeden einen Favoriten.</h2>
-                </div>
-                <span id="gameCount" class="tag">19 Spiele</span>
-              </div>
-              <div class="filter-row">
-                <div id="filters" class="filters"></div>
-                <label for="gameSearch" class="screen-reader"
-                  >Spiele suchen</label
-                ><input
-                  id="gameSearch"
-                  type="search"
-                  placeholder="Spiel suchen …"
-                  autocomplete="off"
-                />
-              </div>
-              <p class="wish-help">
-                Markiert euren Favoriten. Eure Wünsche sind für alle sichtbar.
-              </p>
-              <div id="games" class="games"></div>
-              <p id="emptyGames" class="muted" hidden>Kein Spiel gefunden.</p>
-              <div class="launch">
-                <div>
-                  <strong id="launchTitle"
-                    >Bereit für die nächste Runde?</strong
-                  >
-                  <p id="launchHint"></p>
-                </div>
-                <button id="start" class="primary">Runde starten →</button>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section id="play" hidden>
-          <div class="play-top">
-            <span id="gameNumber" class="eyebrow"></span>
-            <h2 id="gameTitle"></h2>
-            <span id="roundPhase" class="pill">Bereitmachen</span
-            ><span id="timer" class="timer" role="timer">00:00</span>
-            <button
-              id="fullscreenGame"
-              class="quiet compact"
-              title="Spiel im Vollbild"
-            >
-              ⛶ Vollbild
-            </button>
-            <button id="openGameMenu" class="quiet compact">
-              ☰ Menü <kbd>Esc</kbd>
-            </button>
-          </div>
-          <div id="timeTrack" class="time-track"><div id="timeFill"></div></div>
-          <div id="phaseHelp" class="phase-help"></div>
-          <div id="liveScores" class="live-scores"></div>
-          <div id="partyGame" class="party-game" hidden></div>
-          <div id="playStage" class="play-stage">
-            <div class="stage-main">
-              <div class="canvas-wrap">
-                <canvas
-                  id="raceCanvas"
-                  hidden
-                  aria-label="3D-Rennstrecke"
-                ></canvas
-                ><canvas
-                  id="canvas"
-                  width="1120"
-                  height="630"
-                  aria-label="Multiplayer-Spielfeld"
-                ></canvas>
-                <div id="spectator" class="spectator" hidden>
-                  <span id="spectatorName"></span
-                  ><button id="nextSpectator">Nächster →</button>
-                </div>
-                <div id="eventOverlay" class="event-overlay" hidden>
-                  <small id="eventLabel"></small
-                  ><strong id="eventTitle"></strong><span id="eventText"></span>
-                </div>
-                <div id="countdown" class="countdown" hidden>
-                  <span id="countdownCaption">Bereitmachen</span
-                  ><b id="countdownNumber">3</b
-                  ><span id="countdownFoot">Gleich geht’s los.</span>
-                </div>
-                <div
-                  id="reactionFeed"
-                  class="reaction-feed"
-                  aria-live="polite"
-                ></div>
-              </div>
-              <div class="play-bottom">
-                <p id="instructions" class="instructions"></p>
-                <button id="action" class="action-button" hidden>
-                  DRÜCKEN!
-                </button>
-                <div id="touchControls" class="touch-controls"></div>
-              </div>
-            </div>
-            <div id="gamePanel" class="game-panel" hidden></div>
-          </div>
-          <div id="typingPanel" class="typing-panel" hidden>
-            <div id="words" class="words" translate="no"></div>
-            <form id="typingForm" class="typing-form">
-              <label for="typingInput" class="screen-reader"
-                >Aktuelles Wort</label
-              ><input
-                id="typingInput"
-                maxlength="40"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                placeholder="Wort tippen …"
-              /><button type="submit" class="primary">Senden ↵</button>
-            </form>
-          </div>
-          <div class="round-tools">
-            <button id="quickToggle" class="quiet" aria-expanded="false">
-              ☺ Quick-Chat <kbd>Q</kbd>
-            </button>
-            <div id="quickMenu" class="quick-menu" hidden></div>
-            <span id="touchHint" class="muted small"></span>
-          </div>
-        </section>
-        <section id="results" class="results" hidden>
-          <div class="eyebrow" id="resultEyebrow">RUNDE GESPIELT</div>
-          <div id="podium" class="podium" aria-label="Podium der Runde"></div>
-          <h1 id="resultTitle">Runde geschafft.</h1>
-          <p id="resultSub" class="result-sub"></p>
-          <div id="highlights" class="highlights"></div>
-          <div class="panel">
-            <table class="result-table">
-              <thead>
-                <tr>
-                  <th>Platz</th>
-                  <th>Spieler / Ergebnis</th>
-                  <th style="text-align: right">Punkte</th>
-                </tr>
-              </thead>
-              <tbody id="resultRows"></tbody>
-            </table>
-          </div>
-          <div id="guestAccountHint" class="guest-account-hint" hidden></div>
-          <button id="rematch" class="primary" hidden>
-            Revanche starten ↻
-          </button>
-          <div id="roundGallery" class="panel" hidden></div>
-          <div id="teamResults" class="panel" hidden></div>
-          <div id="partyStandings" class="panel" hidden></div>
-          <p id="backCounter" class="back-counter"></p>
-          <div class="return-track"><div id="returnFill"></div></div>
-        </section>
-        <details class="rules">
-          <summary>Spielregeln & Hinweise</summary>
-          <p>
-            Platz 1/2/3 gibt 10/7/5 Session-Punkte, weitere Plätze 2.
-            Gleichstände teilen den Platz. Training zählt nicht. Nach einer
-            Runde geht es automatisch zurück in die Lobby; eine Party-Playlist
-            spielt eure ausgewählten Spiele nacheinander. Vor dem ersten Start
-            müssen die Mitspieler bereit sein. Der Host startet direkt.
-            Änderungen an Spiel oder Einstellungen setzen den
-            Bereitschaftsstatus zurück.
-          </p>
-          <p>
-            Die Sitzung und der Clip-Pool bleiben im Arbeitsspeicher. Verlassen
-            und Server-Neustart setzen Session-Punkte zurück. Gespeicherte
-            Konten, GiG-Coins und Freischaltungen bleiben erhalten. Nach
-            Verbindungsabbruch verbindet sich der Browser erneut. Ein späterer
-            Beitritt ist während einer Runde als Zuschauer möglich. Bleibt in
-            einer normalen Runde nur eine Person, endet sie ohne Wertung. Der
-            Host wechselt automatisch.
-          </p>
-          <p>
-            Dub Studio vergleicht Rhythmus, Lautstärkeverlauf und relative
-            Tonhöhe. Es prüft keine gesprochenen Wörter und keine
-            Stimmidentität. Mikrofon braucht HTTPS oder localhost und deine
-            Freigabe. Aufnahmen werden nur in der aktuellen Lobby abgespielt und
-            danach verworfen. Vorlagen bleiben bis zum Entfernen oder Schließen
-            der Lobby. Ab vier Spielern: eine Stimme pro Person, keine
-            Eigenstimme; Gleichstände teilen den Bonus von jeweils 150
-            Matchpunkten.
-          </p>
-          <p>
-            Reaktionsspiele werden am Server gewertet. Ping kann die Ergebnisse
-            beeinflussen. Rennfahrzeuge werden lokal vorausberechnet und mit dem
-            Server abgeglichen. Andere Fahrzeuge erscheinen zeitversetzt
-            interpoliert.
-          </p>
-        </details>
-      </main>
-      <footer>
-        <span>MultiplayerGames-GiG</span
-        ><span>Entwickelt von <strong>Jonas N.</strong></span>
-      </footer>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1f17">
+<meta name="description" content="MultiplayerGames-GiG: euer Spieleabend im Browser. Lobby aufmachen, Code teilen, zusammen spielen.">
+<title>MultiplayerGames-GiG</title>
+<link rel="icon" href="/favicon.svg?v=7.3" type="image/svg+xml">
+<link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/client/app.css?v=13.0.0">
+</head>
+<body>
+<section class="hero">
+  <div class="table" id="table">
+    <div class="deco" aria-hidden="true">
+      <span class="lamp" style="--d:4px"></span>
+      <svg style="left:4%;top:16%;width:90px;rotate:-14deg;filter:blur(2.5px);opacity:.55;--d:-14px" viewBox="0 0 60 60"><rect x="4" y="4" width="52" height="52" rx="13" fill="#fff8ec"/><g fill="#2b1f17"><circle cx="19" cy="19" r="5"/><circle cx="41" cy="41" r="5"/><circle cx="30" cy="30" r="5"/></g></svg>
+      <svg style="left:40%;bottom:16%;width:64px;rotate:18deg;filter:blur(4px);opacity:.4;--d:-22px" viewBox="0 0 60 60"><rect x="4" y="4" width="52" height="52" rx="13" fill="#e8662c"/><g fill="#fff8ec"><circle cx="19" cy="19" r="5"/><circle cx="41" cy="41" r="5"/></g></svg>
+      <svg style="right:3%;top:58%;width:150px;rotate:12deg;filter:blur(3px);opacity:.42;--d:-10px" viewBox="0 0 100 140"><rect x="5" y="5" width="90" height="130" rx="12" fill="#f1e6d3"/><rect x="14" y="14" width="72" height="112" rx="7" fill="none" stroke="#c2452f" stroke-width="4"/><path d="M50 50l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#c2452f"/></svg>
+      <svg style="left:22%;top:-3%;width:70px;filter:blur(5px);opacity:.35;--d:-26px" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#e5a630"/><circle cx="30" cy="30" r="17" fill="none" stroke="#a8740f" stroke-width="4" stroke-dasharray="6 6"/></svg>
+      <svg style="left:-1%;bottom:-6%;width:200px;rotate:-8deg;filter:blur(6px);opacity:.35;--d:-30px" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#2f8a78"/><circle cx="30" cy="30" r="17" fill="none" stroke="#1f5f52" stroke-width="4" stroke-dasharray="6 6"/></svg>
     </div>
-    <dialog id="gameMenu" class="game-menu">
-      <h2>Spielmenü</h2>
-      <p id="pauseStatus" role="status"></p>
-      <button id="resumeGame" class="primary">Weiterspielen</button>
-      <details>
-        <summary>Wie spielt man das?</summary>
-        <h3 id="helpTitle"></h3>
-        <p id="helpDescription"></p>
-        <p id="helpControls"></p>
-        <p>
-          Platz 1 / 2 / 3: 10 / 7 / 5 Session-Punkte. Weitere Plätze: 2.
-          Gleichstände teilen den Platz. Training zählt nicht.
-        </p>
-      </details>
-      <label class="account-field"
-        >Spiellautstärke<input
-          id="gameVolume"
-          type="range"
-          min="0"
-          max="100"
-          value="80"
-      /></label>
-      <label class="account-field"
-        >Soundboard-Lautstärke<input
-          id="boardVolume"
-          type="range"
-          min="0"
-          max="100"
-          value="80"
-      /></label>
-      <div id="playerVolumes"></div>
-      <button id="menuFullscreen">⛶ Vollbild umschalten</button>
-      <button id="requestWithdraw" class="quiet">Zurück zur Lobby …</button>
-      <button id="requestAbort" class="quiet" hidden>
-        Runde für alle beenden …
-      </button>
-      <div id="leaveConfirmation" class="leave-confirmation" hidden>
-        <p id="leaveQuestion"></p>
-        <button id="cancelWithdraw">Weiterspielen</button
-        ><button id="confirmWithdraw" class="danger">Runde verlassen</button>
+
+    <!-- Hauptmenü -->
+    <div class="home-ui">
+      <div class="top">
+        <a class="logo" href="/" data-logo>GiG</a>
+        <div class="right">
+          <button class="snd" type="button" data-sound aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>Sound an</span></button>
+          <span data-account-slot></span>
+        </div>
       </div>
-    </dialog>
-    <dialog id="avatarDialog">
-      <form method="dialog">
-        <button class="dialog-close quiet" aria-label="Schließen">✕</button>
-      </form>
-      <span class="eyebrow">DEIN SPIELER-ICON</span>
-      <h2>Mach's zu deinem.</h2>
-      <div id="avatarPreview" class="avatar-preview"></div>
-      <div id="avatarOptions"></div>
-      <button id="saveAvatar" class="primary">Look übernehmen →</button>
-      <button id="saveGuestAvatarAccount" class="quiet" hidden>
-        Mit Konto deinen Look speichern →
-      </button>
-    </dialog>
-    <dialog id="accountDialog" class="account-dialog"></dialog>
-    <dialog id="profileDialog" class="account-dialog"></dialog>
-    <dialog id="welcomeAccount" class="welcome-account">
-      <button
-        id="dismissWelcome"
-        class="dialog-close quiet"
-        aria-label="Schließen"
-      >
-        ✕</button
-      ><span class="eyebrow">DEIN PLATZ IN DER ARCADE</span>
-      <h2>Aus Mitspielen<br />wird dein Profil.</h2>
-      <ul class="welcome-benefits">
-        <li>
-          <strong>Deine Freunde, ein Klick entfernt.</strong
-          ><span
-            >Freunde hinzufügen, ihren Spielstatus sehen und euch in die Lobby
-            einladen.</span
-          >
-        </li>
-        <li>
-          <strong>Dein eigener Look.</strong
-          ><span
-            >Pixelavatar gestalten, Profil einrichten und deine Garage
-            ausbauen.</span
-          >
-        </li>
-        <li>
-          <strong>Jede Runde zählt.</strong
-          ><span
-            >Coins verdienen, Abzeichen erspielen und Fortschritt
-            behalten.</span
-          >
-        </li>
-        <li>
-          <strong>Dein Soundboard.</strong
-          ><span>Eigene MP3s hochladen und in allen Spielen abspielen.</span>
-        </li>
-      </ul>
-      <p class="welcome-bonus">
-        ✦ 50 Start-Coins nach deiner E-Mail-Bestätigung.
-      </p>
-      <button id="welcomeRegister" class="primary">
-        Kostenloses Konto erstellen →</button
-      ><button id="welcomeLogin" class="quiet">Ich habe schon ein Konto</button
-      ><button id="welcomeGuest" class="quiet">Als Gast weiterspielen</button>
-    </dialog>
-    <canvas id="celebration" aria-hidden="true"></canvas>
-    <div id="lobbyReactions" class="lobby-reactions" aria-live="polite"></div>
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script src="/i18n-catalog.js"></script>
-    <script src="/i18n.js"></script>
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/economy.js"></script>
-    <script src="/control-settings.js"></script>
-    <script src="/vehicle-models.js"></script>
-    <script src="/vendor/matter.min.js"></script>
-    <script src="/monster-shared.js"></script>
-    <script src="/monster-motion.js"></script>
-    <script src="/race-shared.js"></script>
-    <script src="/golf-shared.js"></script>
-    <script src="/sketch-shared.js"></script>
-    <script src="/game-clock.js"></script>
-    <script src="/app.js?v=12.0.1"></script>
-    <script src="/games-client.js"></script>
-    <script src="/experience.js?v=12.0.1"></script>
-    <script src="/vendor/firebase-auth.js"></script>
-    <script src="/quality-ui.js"></script>
-    <script src="/banner-png.js"></script>
-    <script src="/companions.js"></script>
-    <script src="/accounts-client.js"></script>
-    <script src="/crew-update.js"></script>
-    <script src="/premium-games.js"></script>
-    <script src="/social-client.js"></script>
-    <script src="/rewards-client.js"></script>
-    <script src="/controls-client.js"></script>
-    <script src="/community-client.js"></script>
-    <script src="/shop-preview.js"></script>
-    <script src="/feedback-client.js"></script>
-    <script src="/savings-client.js"></script>
-    <script src="/size-client.js"></script>
-    <script src="/developer-client.js"></script>
-    <script type="module" src="/race-3d.js?v=12.0.1"></script>
-    <script type="module" src="/monster-3d.js?v=12.0.1"></script>
-  </body>
+      <div class="stage">
+        <div class="pitch">
+          <h1>Euer Spieleabend.<br><em>Ein Code</em> reicht.</h1>
+          <p>Lobby aufmachen, Code in den Gruppenchat, alle sind drin. Spiele für zwei bis acht Leute, direkt im Browser.</p>
+          <div class="facts"><span><b>2–8</b>Leute</span><span><b>0 €</b>keine Werbung</span><span><b>0</b>Downloads</span></div>
+        </div>
+        <form class="join" id="joinForm" autocomplete="off" novalidate>
+          <label for="name">Dein Name</label>
+          <div class="who"><span id="homeFig" class="fig-wrap"></span><input id="name" maxlength="15" autocomplete="nickname" spellcheck="false" placeholder="Name"><button type="button" class="chip-btn" data-open-editor><span class="ico" data-icon="pencil"></span>Aussehen</button></div>
+          <button class="btn big" type="button" id="create"><span class="ico" data-icon="plus"></span>Lobby erstellen</button>
+          <div class="or">oder mit Code beitreten</div>
+          <div class="code" id="codeBoxes" role="group" aria-label="Lobby-Code, sechs Zeichen"></div>
+          <button class="btn dark" type="submit" id="joinBtn" disabled>Beitreten</button>
+          <p class="form-error" id="joinError" role="alert" hidden></p>
+        </form>
+      </div>
+      <div class="walk" aria-hidden="true">
+        <span class="hint">Runterscrollen: was ihr hier spielt <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+        <div class="lane"></div>
+      </div>
+    </div>
+
+    <!-- Seitenleiste in der Lobby -->
+    <aside class="side-ui" aria-label="Lobby">
+      <div class="side-top"><a class="logo" href="/" data-logo>GiG</a><button class="chip-btn" type="button" id="leave"><span class="ico" data-icon="door"></span>Verlassen</button></div>
+      <div>
+        <div class="codehead"><span class="lbl">Lobby-Code</span><button class="eye" type="button" id="eye" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Zeigen</span></button></div>
+        <div class="bigcode" id="bigcode" aria-label="Lobby-Code verborgen"></div>
+        <div class="share"><button class="chip-btn" type="button" id="copy"><span class="ico" data-icon="copy"></span>Kopieren</button><button class="chip-btn" type="button" id="shareLink"><span class="ico" data-icon="link"></span>Link teilen</button></div>
+      </div>
+      <div class="requests" id="requests"></div>
+      <div class="members" id="members"></div>
+      <div class="sound-row" id="soundRow" hidden></div>
+      <div class="me-box"><span id="sideFig"></span><span class="n"><b id="sideName"></b><small>So sehen dich die anderen</small></span><button class="btn small" type="button" data-open-editor><span class="ico" data-icon="pencil"></span>Aussehen</button></div>
+    </aside>
+  </div>
+
+  <!-- Lobby rechts -->
+  <main class="lobby" id="lobby" aria-label="Spielauswahl">
+    <div class="lhead"><h2>Was spielen wir?</h2><span class="hint" id="lobbyHint"></span>
+      <div class="right"><button class="snd" type="button" data-sound aria-pressed="true" style="background:var(--board-2);color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>Sound an</span></button><span data-account-slot></span></div></div>
+    <article class="chosen" id="chosen"></article>
+    <div class="shelf" id="shelf" role="listbox" aria-label="Spiele"></div>
+    <div class="go"><span class="status" id="status" aria-live="polite"></span><button class="btn big" type="button" id="goBtn"><span class="ico" data-icon="play"></span><span>Spiel starten</span></button></div>
+  </main>
+</section>
+
+<div class="below">
+  <section class="sec">
+    <h2>So schnell seid ihr drin</h2>
+    <p class="lead">Kein Download, kein Konto nötig. Wer den Code hat, sitzt mit am Tisch.</p>
+    <div class="steps">
+      <div class="step"><div class="vis"><span class="btn small" style="pointer-events:none"><span class="ico" data-icon="plus"></span>Lobby erstellen</span></div><h3>Lobby aufmachen</h3><p>Ein Klick, und ihr habt euren eigenen Raum mit Code.</p></div>
+      <div class="step"><div class="vis"><span class="mini-code"><span>K</span><span>7</span><span>Q</span><span>2</span><span>X</span><span>A</span></span></div><h3>Code teilen</h3><p>In den Gruppenchat schicken oder laut sagen. Freunde tippen ihn im Menü ein.</p></div>
+      <div class="step"><div class="vis" id="stepFigs"></div><h3>Spiel wählen, los</h3><p>Alle drücken Bereit, der Host startet. Danach direkt das nächste Spiel.</p></div>
+    </div>
+  </section>
+  <section class="sec">
+    <h2>Spiele für euren Abend</h2>
+    <p class="lead">Jedes Spiel steigert sich bis zum Finale. Ihr spielt gegeneinander, nicht nebeneinander her. Wir bauen die Spiele gerade eins nach dem anderen neu, fertige sind sofort spielbar.</p>
+    <div class="list" id="gameList"></div>
+  </section>
+  <section class="sec">
+    <h2>Mit Konto wird’s deins</h2>
+    <p class="lead">Spielen geht immer ohne. Mit Konto bleibt alles, was du gewinnst und baust, auf jedem Gerät.</p>
+    <div class="perks">
+      <div class="perk"><div class="vis" id="perkFig"></div><h3>Coins und Figur</h3><p>Runden mit Freunden bringen GiG-Coins. Davon gibt es Frisuren, Hüte, Muster und Sockel.</p></div>
+      <div class="perk"><div class="vis"><svg width="120" height="56" viewBox="0 0 120 56" aria-hidden="true"><g fill="#e8662c" id="waves"></g></svg></div><h3>Dein Soundboard</h3><p>Lade eigene kurze Sounds hoch und spiel sie in der Lobby ab. Mehr Slots gibt’s im Laden.</p></div>
+      <div class="perk"><div class="vis"><span class="mini-code" style="gap:3px" id="saveDots"></span></div><h3>Überall gleich</h3><p>Melde dich an einem anderen Gerät an, und deine Figur, Coins und Sounds sind schon da.</p></div>
+      <div class="perk"><div class="vis" id="perkName"></div><h3>Dein Name gehört dir</h3><p>Gäste heißen „Gast-…“. Mit Konto ist dein Name reserviert, niemand kann ihn nehmen.</p></div>
+    </div>
+  </section>
+  <footer>
+    <div class="in">
+      <div><h3>Gratis. Ohne Werbung. Offen.</h3><p>GiG wird offen entwickelt. Schau in den Code oder schick uns deine Idee.</p></div>
+      <a href="https://github.com/Jonaz123187/Minigames" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>Auf GitHub ansehen</a>
+      <button class="f" type="button" id="ideaBtn"><span class="ico" data-icon="pencil"></span>Idee vorschlagen</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Spielfläche -->
+<div class="game" id="game" aria-label="Spiel">
+  <canvas id="arenaCanvas"></canvas>
+  <div class="hud" id="hud"></div>
+  <div id="banner"></div>
+  <div class="abil" id="abil"></div>
+  <div class="touch" id="touch" aria-hidden="true">
+    <div class="stick" id="stick"><i></i></div>
+    <button class="tbtn fire" type="button" id="tFire">Schuss</button>
+    <button class="tbtn dash" type="button" id="tDash">Sprint</button>
+    <button class="tbtn trick" type="button" id="tTrick">Trick</button>
+  </div>
+  <div id="overlay"></div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="net" id="net" hidden>Verbindung weg. Wiederverbindung läuft …</div>
+<div id="dialogs"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/economy.js"></script>
+<script src="/arena-shared.js"></script>
+<script src="/vendor/firebase-auth.js"></script>
+<script src="/client/figure.js?v=13.0.0"></script>
+<script src="/client/art.js?v=13.0.0"></script>
+<script src="/client/sfx.js?v=13.0.0"></script>
+<script src="/client/core.js?v=13.0.0"></script>
+<script src="/client/account.js?v=13.0.0"></script>
+<script src="/client/lobby.js?v=13.0.0"></script>
+<script src="/client/arena-client.js?v=13.0.0"></script>
+</body>
 </html>

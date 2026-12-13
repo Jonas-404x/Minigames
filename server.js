@@ -43,6 +43,7 @@ const freshControls = () => ({
 
 const GAMES = {
   race: require("./racer")(),
+  arena: require("./arena"),
   snake: {
     title: "Snake Arena",
     icon: "02",
@@ -426,6 +427,7 @@ const ORDER = [
   "typing",
   "pong",
   "click",
+  "arena",
 ];
 const DEFAULT_SETTINGS = {
   monster: { track: "meadow" },
@@ -436,6 +438,7 @@ const DEFAULT_SETTINGS = {
   decoration: "default",
   race: { track: "coast", laps: 3, collisions: true },
   dub: { rounds: 1, listen: 8, record: 25 },
+  arena: { bots: 0 },
 };
 const avatarOf = (a, p) => Economy.avatar(a, p);
 const shuffled = (a) => {
@@ -696,6 +699,32 @@ function createArcade({
     GAMES[room.round.game].dispose?.(room.round.state);
     room.round = null;
   }
+  const DROP_GRACE_MS = 15000;
+  const neededPlayers = (room) =>
+    room.round?.practice
+      ? 1
+      : Math.max(2, GAMES[room.round?.game]?.minPlayers || 1);
+  // Nur wer zur laufenden Runde gehört, zählt. Wer mitten in der Runde neu
+  // beitritt (z. B. nach einem Reload), schaut nur zu und hält sie nicht am Leben.
+  const rosterPresent = (room) =>
+    room.round
+      ? room.round.roster.filter((p) => room.players.has(p.id)).length
+      : room.players.size;
+  const tooFewPlayers = (room) =>
+    (room.phase === "playing" || room.phase === "countdown") &&
+    rosterPresent(room) < neededPlayers(room);
+  function abortForMissing(room) {
+    room.graceUntil = null;
+    disposeRound(room);
+    room.phase = "lobby";
+    room.returnAt = null;
+    room.party = null;
+    clearReady(room);
+    io.to(room.code).emit(
+      "notice",
+      "Runde abgebrochen: Für dieses Spiel sind nicht mehr genug Spieler verbunden.",
+    );
+  }
   function leave(socket, recover = false) {
     const room = rooms.get(socket.data.roomCode);
     socket.data.roomCode = null;
@@ -721,22 +750,11 @@ function createArcade({
     }
     if (room.hostId === socket.id)
       room.hostId = room.players.keys().next().value;
-    if (
-      (room.phase === "playing" || room.phase === "countdown") &&
-      room.players.size <
-        (room.round?.practice
-          ? 1
-          : Math.max(2, GAMES[room.round?.game]?.minPlayers || 1))
-    ) {
-      disposeRound(room);
-      room.phase = "lobby";
-      room.returnAt = null;
-      room.party = null;
-      clearReady(room);
-      io.to(room.code).emit(
-        "notice",
-        "Runde abgebrochen: Für dieses Spiel sind nicht mehr genug Spieler verbunden.",
-      );
+    if (tooFewPlayers(room)) {
+      // Kurzer Verbindungsabbruch (Tab gewechselt, Funkloch): die Runde wartet
+      // DROP_GRACE_MS auf die Rückkehr, statt sofort für alle zu enden.
+      if (recover && socket.data.resume) room.graceUntil = clock() + DROP_GRACE_MS;
+      else abortForMissing(room);
     }
     if (
       room.phase === "results" &&
@@ -1045,6 +1063,7 @@ function createArcade({
   }
 
   function start(room, gameId, now, practice) {
+    room.graceUntil = null;
     const game = GAMES[gameId];
     if (!accounts.developer.isAvailable(gameId)) return false;
     if (
@@ -1152,7 +1171,9 @@ function createArcade({
           difficulty: g.difficulty || THEMES[id]?.[1] || "Mittel",
           minPlayers: g.minPlayers || 1,
           preview:
-            "/previews/covers/" + id + (id === "sizeup" ? ".svg" : ".webp"),
+            "/previews/covers/" +
+            id +
+            (id === "sizeup" || id === "arena" ? ".svg" : ".webp"),
         };
       }),
     );
@@ -1664,6 +1685,12 @@ function createArcade({
           });
         current.decoration = id;
       }
+      if (payload?.arena && Number.isInteger(payload.arena.bots))
+        current.arena.bots = clamp(
+          payload.arena.bots,
+          0,
+          Math.max(0, Math.min(3, 8 - room.players.size)),
+        );
       if (payload?.dub) {
         const x = payload.dub;
         current.dub.rounds = integer(x.rounds, 1, 12, current.dub.rounds);
@@ -1961,6 +1988,7 @@ function createArcade({
         const pool = ORDER.filter(
           (id) =>
             id !== "sizeup" &&
+            id !== "arena" &&
             accounts.developer.isAvailable(id) &&
             room.players.size >= (GAMES[id].minPlayers || 1) &&
             (id !== "dub" || available.length),
@@ -2209,6 +2237,14 @@ function createArcade({
           }
         }
         continue;
+      }
+      if (room.graceUntil != null) {
+        if (!tooFewPlayers(room)) room.graceUntil = null;
+        else if (now >= room.graceUntil) {
+          abortForMissing(room);
+          broadcastRoom(room);
+          continue;
+        }
       }
       const r = room.round;
       if (!r) continue;

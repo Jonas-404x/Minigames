@@ -391,6 +391,7 @@
     ({
       golf: 3,
       monster: 3,
+      arena: 2,
       race: 2,
       dub: 2,
       draw: 2,
@@ -406,6 +407,50 @@
   for (const [id, t] of Object.entries(siteThemes))
     if (t.price) t.price = items.find((i) => i.id === "site-" + id).price;
   items.find((i) => i.id === "custom-avatar").price = 2400;
+  // Spielfigur: jedes Teil ist gratis oder ein eigenes Laden-Item "fig-<slot>-<wert>".
+  // Gekaufte Teile sind nur Aussehen, nie ein Vorteil im Spiel.
+  const figureParts = {
+    skin: { free: ["#f6d3b3", "#f0c49b", "#e3ad84", "#d79b73", "#b9805a", "#8a5a3c", "#6b4430", "#f4dcc8"], paid: {} },
+    hair: { free: ["short", "long", "curly", "bun", "buzz", "none"], paid: { spiky: 600, mohawk: 800, afro: 800, pigtails: 600 } },
+    hairC: { free: ["#2b1f17", "#3b2618", "#7a3218", "#c98a3c", "#e8d3a0", "#5a5a5a"], paid: { "#e06b9a": 400, "#3d7fd1": 400, "#4fb39a": 400, "#d9dde3": 600 } },
+    eyes: { free: ["dot", "happy", "wink"], paid: { sleepy: 400, star: 700, hearts: 900 } },
+    mouth: { free: ["smile", "grin", "open", "smirk"], paid: { tongue: 400, fangs: 700 } },
+    hat: { free: ["none", "cap", "beanie", "leaf"], paid: { phones: 900, propeller: 1100, cowboy: 1200, wizard: 1500, crown: 2000 } },
+    acc: { free: ["none", "glasses"], paid: { mustache: 500, shades: 600, monocle: 800, mask: 1200 } },
+    top: { free: ["#2f8a78", "#c2452f", "#3d6fa3", "#e5a630", "#6b4a7a", "#e8662c", "#3f9a5a", "#2b1f17"], paid: {} },
+    pattern: { free: ["none", "stripes"], paid: { star: 500, flames: 1200, galaxy: 1800 } },
+    base: { free: ["wood", "cream"], paid: { neon: 1000, gold: 1500 } },
+  };
+  const figureNames = {
+    hair: { spiky: "Stachelfrisur", mohawk: "Irokese", afro: "Afro", pigtails: "Zöpfe" },
+    hairC: { "#e06b9a": "Pinke Haare", "#3d7fd1": "Blaue Haare", "#4fb39a": "Minzhaare", "#d9dde3": "Silberhaare" },
+    eyes: { sleepy: "Müde Augen", star: "Sternaugen", hearts: "Herzaugen" },
+    mouth: { tongue: "Zunge raus", fangs: "Vampirzähne" },
+    hat: { phones: "Kopfhörer", propeller: "Propellermütze", cowboy: "Cowboyhut", wizard: "Zauberhut", crown: "Krone" },
+    acc: { mustache: "Schnurrbart", shades: "Sonnenbrille", monocle: "Monokel", mask: "Heldenmaske" },
+    pattern: { star: "Sternbrust", flames: "Flammen", galaxy: "Galaxie" },
+    base: { neon: "Neonsockel", gold: "Goldsockel" },
+  };
+  // Wer früher ein Avatar-Paket gekauft hat, bekommt die passenden neuen Teile.
+  const figureLegacy = { hair: "avatar-hair", hairC: "avatar-hair", eyes: "avatar-faces", mouth: "avatar-faces", hat: "avatar-hats", pattern: "avatar-outfits" };
+  const figureDefault = { skin: "#f0c49b", hair: "short", hairC: "#3b2618", eyes: "dot", mouth: "smile", hat: "none", acc: "none", top: "#2f8a78", pattern: "none", base: "wood" };
+  for (const [slot, def] of Object.entries(figureParts))
+    for (const [value, price] of Object.entries(def.paid))
+      add("fig-" + slot + "-" + value, figureNames[slot][value], "Figur", price, { slot, value });
+  const figureItem = (slot, value) => "fig-" + slot + "-" + value;
+  function ownsPart(p, slot, value) {
+    const def = figureParts[slot];
+    if (!def || typeof value !== "string") return false;
+    if (def.free.includes(value)) return true;
+    if (!Object.hasOwn(def.paid, value) || !p) return false;
+    return !!p.owner || !!p.owned?.includes(figureItem(slot, value)) || (!!figureLegacy[slot] && !!p.owned?.includes(figureLegacy[slot]));
+  }
+  function figure(f, p) {
+    const out = {};
+    for (const slot of Object.keys(figureParts))
+      out[slot] = ownsPart(p, slot, f?.[slot]) ? f[slot] : figureDefault[slot];
+    return out;
+  }
   function rewardCoins({
     practice,
     participants,
@@ -496,6 +541,7 @@
           ms: sequence.ms,
         };
     }
+    b.figure = figure(a?.figure, p);
     return b;
   }
   // Joint poses are shared by the browser stylesheet and deterministic previews.
@@ -897,6 +943,12 @@
   }
   return {
     items,
+    figureParts,
+    figureNames,
+    figureDefault,
+    figure,
+    ownsPart,
+    figureItem,
     emotes,
     progress,
     choices,
