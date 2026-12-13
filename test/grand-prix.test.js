@@ -84,3 +84,26 @@ test("Grand Prix: bots setting is clamped to 0–3", () => {
   const none = game.init(["a"], 0, { settings: { race: { bots: "x" } } });
   assert.equal(Object.keys(none.players).length, 1);
 });
+
+test("Grand Prix: the verge beside the asphalt does not brake, only the grass does, and no track has a shortcut", () => {
+  for (const id of Object.keys(R.DEFINITIONS)) {
+    const track = R.makeTrack(id);
+    assert.equal(track.shortcuts.length, 0, id + " has no shortcut");
+    const s = track.segments[20],
+      nx = s.dz / s.length,
+      nz = -s.dx / s.length,
+      heading = Math.atan2(s.dx, s.dz);
+    const drive = (off) => {
+      const p = { ...R.spawn(track, 0), x: s.x + nx * off, z: s.z + nz * off, heading, vx: Math.sin(heading) * 30, vz: Math.cos(heading) * 30 };
+      R.stepCar(p, { throttle: 1, axis: 0 }, 1 / 60, track, 1000);
+      return p;
+    };
+    const road = drive(0),
+      verge = drive(track.width / 2 + R.VERGE - 0.5),
+      grass = drive(track.width / 2 + R.VERGE + 4);
+    assert.equal(verge.offroad, false, id + " verge counts as track");
+    assert.ok(Math.abs(verge.speed - road.speed) < 0.01, id + " verge keeps speed");
+    assert.equal(grass.offroad, true, id + " grass is offroad");
+    assert.ok(grass.speed < road.speed, id + " grass slows down");
+  }
+});

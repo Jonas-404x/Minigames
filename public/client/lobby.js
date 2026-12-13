@@ -452,10 +452,11 @@
     }
     // Dub braucht Clips: ohne Clip führt der Knopf direkt zur Clip-Verwaltung
     const fresh = (room.clips || []).filter((c) => c.enabled && !c.used).length;
-    if (room.selected === "dub" && fresh < (room.settings?.dub?.rounds || 1)) {
+    const dubRounds = room.settings?.dub?.rounds || 1;
+    if (room.selected === "dub" && !fresh) {
       const used = (room.clips || []).some((c) => c.used);
       if (host) {
-        status.innerHTML = fresh ? `<b>Nur ${fresh} ${fresh === 1 ? "Clip" : "Clips"} frei.</b> Weniger Runden einstellen oder Clips hinzufügen.` : used ? "<b>Alle Clips sind gespielt.</b> Gib sie wieder frei oder füg neue hinzu." : "<b>Noch kein Clip.</b> Lade einen kurzen Satz hoch oder nimm selbst einen auf.";
+        status.innerHTML = used ? "<b>Alle Clips sind gespielt.</b> Gib sie wieder frei oder füg neue hinzu." : "<b>Noch kein Clip.</b> Lade einen kurzen Satz hoch oder nimm selbst einen auf.";
         label.textContent = "Clips hinzufügen";
         btn.dataset.clips = "1";
       } else {
@@ -467,17 +468,20 @@
       return;
     }
     delete btn.dataset.clips;
+    // Weniger freie Clips als Runden: es wird einfach mit allen freien Clips gespielt
+    const shortClips = room.selected === "dub" && fresh < dubRounds ? ` Nur ${fresh} ${fresh === 1 ? "Clip ist" : "Clips sind"} frei, also ${fresh} ${fresh === 1 ? "Runde" : "Runden"}.` : "";
     if (host) {
       const bots = botCount();
       if (room.players.length === 1) {
         status.innerHTML = bots ? `<b>Training mit ${bots} ${bots === 1 ? "Bot" : "Bots"}.</b> Ohne Coins. Teil den Code für echte Runden.` : "<b>Du bist allein.</b> Teil den Code oder hol dir Bots dazu. Training gibt keine Coins.";
         label.textContent = "Training starten";
+        status.innerHTML += shortClips;
       } else if (missing.length) {
         status.innerHTML = `<b>${guests.length - missing.length} von ${guests.length} bereit.</b> ${esc(missing.map((p) => p.name).slice(0, 2).join(", "))}${missing.length > 2 ? " und weitere" : ""} ${missing.length === 1 ? "fehlt" : "fehlen"} noch.`;
         label.textContent = "Spiel starten";
         btn.disabled = true;
       } else {
-        status.innerHTML = "<b>Alle bereit.</b> Los geht’s, wenn du startest.";
+        status.innerHTML = "<b>Alle bereit.</b> Los geht’s, wenn du startest." + shortClips;
         label.textContent = "Spiel starten";
       }
     } else {
@@ -496,6 +500,8 @@
     $("goBtn").classList.add("busy");
     try {
       if (S.isHost()) {
+        const fresh = (room.clips || []).filter((c) => c.enabled && !c.used).length;
+        if (room.selected === "dub" && fresh && fresh < (room.settings?.dub?.rounds || 1)) await rpc("settings", { dub: { rounds: fresh } });
         const r = await rpc("start", { game: room.selected, practice: room.players.length === 1 });
         if (!r.ok) toast(r.error || "Start hat nicht geklappt.", true);
       } else {

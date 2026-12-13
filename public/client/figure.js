@@ -184,5 +184,10 @@
   function torso(o) {
     return `<svg width="56" height="56" viewBox="10 38 40 32" aria-hidden="true">${body(o)}</svg>`;
   }
-  window.GiGFigure = { svg, head, torso, body, shade, DEFAULT };
+  // Nur das Gesicht (Augen, Mund, Brille) auf durchsichtigem Grund, als Textur für 3D-Köpfe.
+  function face(o) {
+    o = { ...DEFAULT, ...(o || {}) };
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="14 17 32 24">${eyes(o)}${mouth(o)}${acc(o)}</svg>`;
+  }
+  window.GiGFigure = { svg, head, torso, body, face, shade, DEFAULT, COVERING };
 })();

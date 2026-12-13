@@ -184,6 +184,7 @@ body.in-lobby .lobby{opacity:1;translate:0 0;pointer-events:auto;visibility:visi
 .opt{background:rgb(43 31 23/.22);border-radius:12px;padding:7px 11px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .opt b{font-weight:600}
 .opt button{border:0;background:rgb(255 248 236/.18);color:#fff;width:26px;height:26px;border-radius:8px;font-weight:700;display:grid;place-items:center;padding:0}
+.opt button.pick{width:auto;padding:0 10px;font-weight:600;font-size:13px;white-space:nowrap}
 .opt button:disabled{opacity:.4;cursor:not-allowed}
 .soon-badge{display:inline-flex;align-self:flex-start;background:var(--cream);color:var(--hd);font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px}
 .wishes{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:4px;background:var(--cream);color:var(--ink);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;font-weight:600}
