@@ -55,6 +55,8 @@ const header = (
   category: "Party",
   difficulty: "Einfach",
 });
+// Aufdecken: genug Zeit, damit jede Kette Stück für Stück gezeigt werden kann
+const galleryMs = (g) => Math.max(30000, g.ids.length * g.steps * 1700 + 10000);
 const telephone = {
   ...header(
     "Pixel Relay",
@@ -79,7 +81,7 @@ const telephone = {
       drafts: {},
     };
   },
-  duration: (g) => g.steps * 35 + 30,
+  duration: (g) => g.steps * 35 + galleryMs(g) / 1000 + 5,
   input(g, id, v, now) {
     if (!g.players[id]) return false;
     if (
@@ -169,7 +171,7 @@ const telephone = {
     g.drafts = {};
     if (++g.step >= g.steps) {
       g.phase = "gallery";
-      g.until = now + 30000;
+      g.until = now + galleryMs(g);
     } else {
       g.at = now;
       g.until = now + 35000;

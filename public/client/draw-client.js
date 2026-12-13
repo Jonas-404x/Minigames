@@ -324,8 +324,8 @@
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!pen || e.pointerId !== pen.id) return;
-    const list = e.getCoalescedEvents?.() || [e];
-    for (const ev of list) {
+    const list = e.getCoalescedEvents?.();
+    for (const ev of list?.length ? list : [e]) {
       const p = toWorld(ev);
       if (Math.hypot(p.x - pen.x, p.y - pen.y) < 5) continue;
       send([Math.round(pen.x), Math.round(pen.y), Math.round(p.x), Math.round(p.y), curColor(), curSize()]);
