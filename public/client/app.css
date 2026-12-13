@@ -393,6 +393,35 @@ body.is-touch .abil{display:none}
 .rows div .c{font:600 14px "IBM Plex Mono";color:#f2cf86;display:flex;align-items:center;gap:5px}
 .results .note{text-align:center;color:var(--on-table);font-size:14px}
 
+/* Spiel-Rahmen: Menü-Knopf, Podest, Rückweg in die Lobby */
+.gmenu{position:fixed;top:12px;left:14px;z-index:36;display:none;align-items:center;gap:8px;border:0;border-radius:14px;padding:9px 14px 9px 11px;background:rgb(26 18 13/.78);color:var(--cream);font-weight:600;font-size:14px;backdrop-filter:blur(4px);transition:background .15s ease-out,scale .15s ease-out}
+.gmenu svg{width:18px;height:18px}
+.gmenu:hover{background:rgb(26 18 13/.92)}
+.gmenu:active{scale:.97}
+.gmenu:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+body.in-game .gmenu,body:has(.reslayer:not([hidden])) .gmenu{display:inline-flex}
+body.in-game .hud{padding-left:112px}
+.gm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.reslayer{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:rgb(34 24 18/.94);backdrop-filter:blur(6px);color:var(--cream);padding:64px 16px 16px;overflow:auto;opacity:0;transition:opacity .35s ease-out}
+.reslayer.on{opacity:1}
+.reslayer.out{opacity:0;transition:opacity .5s ease-in}
+.reslayer .in{width:min(640px,100%);display:flex;flex-direction:column;gap:14px;align-items:stretch;transition:translate .5s var(--ease),scale .5s var(--ease)}
+.reslayer.out .in{translate:0 -18px;scale:.98}
+.reslayer .eyebrow{text-align:center;font:600 13px "IBM Plex Mono";color:var(--on-table);text-transform:uppercase;letter-spacing:.08em;margin-bottom:-8px}
+.reslayer h2{font-size:34px;font-weight:700;letter-spacing:-.025em;text-align:center}
+.reslayer .rows div.me{outline:2px solid rgb(255 248 236/.25)}
+.reslayer .note{text-align:center;color:var(--on-table);font-size:14px}
+.reslayer .back{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
+.reslayer .back span{font-size:14px;color:var(--on-table)}
+.reslayer .back b{font:600 14px "IBM Plex Mono";color:var(--cream)}
+.reslayer .bar{width:min(320px,80%);height:6px;border-radius:99px;background:rgb(255 248 236/.12);overflow:hidden}
+.reslayer .bar i{display:block;height:100%;background:var(--orange);border-radius:inherit;transform-origin:left;transition:transform linear}
+body.back-in .lobby{animation:backin .6s var(--ease) both}
+body.back-in .side-ui{animation:backin .6s var(--ease) .05s both}
+@keyframes backin{from{opacity:0;translate:0 24px;scale:.985}}
+html.dlg-lock,html.dlg-lock body{overflow:hidden!important}
+.dlg{overscroll-behavior:contain}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 /* ---------- Handy und schmale Fenster ---------- */

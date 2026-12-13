@@ -790,18 +790,8 @@
       el = $("overlay");
     let key = "",
       html = "";
-    if (room?.phase === "results" && room.lastResult?.game === "arena") {
-      const res = room.lastResult;
-      key = "res" + res.roundId;
-      const rows = res.rows.slice().sort((a, b) => a.rank - b.rank);
-      const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
-      const heights = { 1: 120, 2: 86, 3: 62 };
-      html = `<div class="results"><div class="in"><h2>${rows[0]?.id === meId() ? "Du gewinnst!" : esc(rows[0]?.name || "") + " gewinnt"}</h2>
-        <div class="podium">${podium.map((p, i) => `<div class="pl" style="animation-delay:${[0.15, 0, 0.3][i]}s">${FIG.svg(p.avatar?.figure, 54)}<b>${esc(p.name)}</b><div class="blk" style="height:${heights[p.rank] || 50}px">${p.rank}</div></div>`).join("")}</div>
-        <div class="rows">${rows.map((p) => `<div><span class="r">${p.rank}.</span><b>${esc(p.name)}</b><span class="d">${esc(p.detail || "")}</span></div>`).join("")}</div>
-        <p class="note">${res.practice ? "Training: keine Coins. Für Coins braucht ihr mindestens zwei Leute." : "Coins werden gutgeschrieben, wenn du angemeldet bist."} Gleich geht’s zurück in die Lobby.</p></div></div>`;
-      if (rows[0]?.id === meId() && el.dataset.key !== key) SFX.win();
-    } else if (view?.phase === "pick" && room?.phase === "playing") {
+    // Das Podest zeichnet shell.js für alle Spiele.
+    if (view?.phase === "pick" && room?.phase === "playing") {
       const offers = view.offers?.[meId()] || [];
       const isTouch = document.body.classList.contains("is-touch");
       const me = myState();

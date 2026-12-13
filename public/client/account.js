@@ -182,6 +182,7 @@
     dlg.current = kind;
     dlg.onClose = onClose || null;
     dlg.lastFocus = document.activeElement;
+    document.documentElement.classList.add("dlg-lock");
     requestAnimationFrame(() => {
       wrap.classList.add("on");
       wrap.querySelector("[autofocus]")?.focus();
@@ -200,6 +201,7 @@
     dlg.el = null;
     dlg.current = null;
     dlg.onClose = null;
+    document.documentElement.classList.remove("dlg-lock");
     if (silent) el.remove();
     else {
       el.classList.remove("on");

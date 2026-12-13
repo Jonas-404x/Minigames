@@ -1,0 +1,142 @@
+/* Spiel-Rahmen für alle Spiele: Menü-Knopf im Spiel, Podest mit Restzeit-Leiste
+   und der weiche Übergang zurück in die Lobby. Die einzelnen Spiele zeichnen nur
+   ihr Spielfeld; alles Gemeinsame passiert hier. */
+(() => {
+  "use strict";
+  const S = window.GiG.client,
+    { $, esc } = S,
+    SFX = window.GiGSfx,
+    FIG = window.GiGFigure;
+
+  /* ---------- Menü-Knopf und Verlassen ---------- */
+  const menuBtn = document.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.className = "gmenu";
+  menuBtn.id = "gameMenu";
+  menuBtn.setAttribute("aria-label", "Spielmenü");
+  menuBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span>Menü</span>`;
+  document.body.append(menuBtn);
+
+  const inGame = () => document.body.classList.contains("in-game");
+
+  function leaveText() {
+    const room = S.room;
+    if (!room?.round) return "Du gehst zurück ins Hauptmenü.";
+    if (room.phase === "results") return "Du gehst zurück ins Hauptmenü und verlässt die Lobby.";
+    if (room.round.practice) return "Das Training endet und du verlässt die Lobby.";
+    const inRound = room.round.roster?.length ?? room.players.length;
+    if (inRound <= 2) return "Ihr seid nur zu zweit: Die Runde endet dann auch für die andere Person.";
+    return "Die anderen spielen ohne dich weiter. Du verlässt die Lobby.";
+  }
+  function openMenu() {
+    if (S.dialogOpen()) return;
+    const wrap = S.openDialog(
+      "game-menu",
+      "gm",
+      `<div class="box panel"><h2>Spiel verlassen?</h2><p class="sub">${esc(leaveText())}</p>
+        <div class="row2"><button class="btn quiet" type="button" data-close autofocus>Weiterspielen</button><button class="btn" type="button" data-leave>Zum Hauptmenü</button></div></div>`,
+    );
+    wrap.querySelector("[data-leave]").addEventListener("click", leave);
+  }
+  async function leave() {
+    S.closeDialog(true);
+    const r = await S.rpc("lobby", { action: "leave" });
+    if (!r.ok) return S.toast(r.error || "Verlassen hat nicht geklappt.", true);
+    hideResults(true);
+    S.room = null;
+    S.emit("left");
+  }
+  menuBtn.addEventListener("click", openMenu);
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !inGame() || S.dialogOpen()) return;
+    e.preventDefault();
+    openMenu();
+  });
+  S.leaveGame = leave;
+
+  /* ---------- Podest mit Restzeit ---------- */
+  const layer = document.createElement("div");
+  layer.className = "reslayer";
+  layer.id = "results";
+  layer.hidden = true;
+  document.body.append(layer);
+  let shownKey = "",
+    hideTimer = 0;
+
+  function paintResults(room) {
+    const res = room.lastResult;
+    if (!res) return;
+    const key = res.roundId || res.endedAt || JSON.stringify(res.rows?.map((r) => r.id));
+    if (key === shownKey && !layer.hidden) return;
+    shownKey = key;
+    clearTimeout(hideTimer);
+    const me = S.socket.id;
+    const rows = (res.rows || []).slice().sort((a, b) => a.rank - b.rank);
+    const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
+    const heights = { 1: 120, 2: 86, 3: 62 };
+    const won = rows[0]?.id === me;
+    // Restzeit aus der Server-Antwort: returnAt und serverNow kommen aus derselben Uhr.
+    const left = Math.max(0, (room.returnAt ?? 0) - (room.serverNow ?? 0));
+    const secs = Math.ceil(left / 1000);
+    const title = S.gameById?.(res.game)?.name || "";
+    layer.innerHTML = `<div class="in">
+      <p class="eyebrow">${esc(title)}</p>
+      <h2>${won ? "Du gewinnst!" : esc(rows[0]?.name || "") + " gewinnt"}</h2>
+      <div class="podium">${podium
+        .map((p, i) => `<div class="pl" style="animation-delay:${[0.15, 0, 0.3][i]}s">${FIG.svg(p.avatar?.figure, 54)}<b>${esc(p.name)}</b><div class="blk" style="height:${heights[p.rank] || 50}px">${p.rank}</div></div>`)
+        .join("")}</div>
+      <div class="rows">${rows.map((p) => `<div class="${p.id === me ? "me" : ""}"><span class="r">${p.rank}.</span><b>${esc(p.name)}</b><span class="d">${esc(p.detail || "")}</span></div>`).join("")}</div>
+      <p class="note">${res.practice ? "Training: keine Coins. Für Coins braucht ihr mindestens zwei Leute." : "Coins gibt es, wenn du angemeldet bist."}</p>
+      <div class="back" role="timer" aria-live="off"><div class="bar"><i></i></div><span>Zurück in die Lobby in <b>${secs}</b> s</span></div>
+    </div>`;
+    layer.hidden = false;
+    layer.classList.remove("out");
+    requestAnimationFrame(() => layer.classList.add("on"));
+    const fill = layer.querySelector(".bar i"),
+      num = layer.querySelector(".back b");
+    fill.style.transitionDuration = left + "ms";
+    requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.transform = "scaleX(0)")));
+    const until = performance.now() + left;
+    const tick = () => {
+      if (layer.hidden || shownKey !== key) return;
+      const s = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+      num.textContent = s;
+      if (s > 0) setTimeout(tick, 200);
+    };
+    tick();
+    if (won) SFX.win();
+  }
+  function hideResults(instant) {
+    if (layer.hidden) return;
+    clearTimeout(hideTimer);
+    if (instant) {
+      layer.hidden = true;
+      layer.classList.remove("on", "out");
+      return;
+    }
+    layer.classList.add("out");
+    hideTimer = setTimeout(() => {
+      layer.hidden = true;
+      layer.classList.remove("on", "out");
+    }, 520);
+  }
+
+  /* ---------- Übergang Spiel → Lobby ---------- */
+  let lastPhase = null;
+  S.on("room", (room) => {
+    const phase = room?.phase || null;
+    if (phase === "results") paintResults(room);
+    else if (lastPhase === "results" && phase === "lobby") {
+      // Lobby kommt sanft von unten, das Podest blendet darüber aus.
+      document.body.classList.add("back-in");
+      setTimeout(() => document.body.classList.remove("back-in"), 900);
+      SFX.enter();
+      hideResults(false);
+    } else if (phase !== "results") hideResults(true);
+    lastPhase = phase;
+  });
+  S.on("left", () => {
+    lastPhase = null;
+    hideResults(true);
+  });
+})();
