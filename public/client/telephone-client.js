@@ -7,14 +7,8 @@
     { $, esc, socket, ICON } = S,
     SFX = window.GiGSfx,
     FIG = window.GiGFigure,
-    SK = window.GiGSketch;
-  const W = SK.width,
-    H = SK.height,
-    PAPER = SK.colors[1],
-    meId = () => socket.id;
-  const COLORS = ["#2b1f17", "#e8662c", "#e5a630", "#3f9a5a", "#3d6fa3", "#6b4a7a", "#8a5a36", "#f2a3b3", "#9b9188"];
-  const NAMES = ["Tinte", "Orange", "Ocker", "Grün", "Blau", "Pflaume", "Braun", "Rosa", "Grau"];
-  const SIZES = [4, 8, 14, 22];
+    PAD = window.GiGPad;
+  const meId = () => socket.id;
   const STARTERS = [
     "Ein Pinguin verkauft Eis am Nordpol",
     "Oma fährt Skateboard durch die Küche",
@@ -25,10 +19,6 @@
     "Ein Roboter gießt seine Blumen",
     "Die Katze fährt mit dem Zug in den Urlaub",
   ];
-  const ERASER =
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4-4 11-11 7 7-8 8z"/><path d="M7 21h13M9.5 9.5l7 7"/></svg>';
-  const UNDO =
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 
   /* ---------- DOM ---------- */
   const root = document.createElement("div");
@@ -49,14 +39,7 @@
           <div class="bprow"><span id="bpCount">0/100</span><button type="button" class="bpghost" id="bpIdea">Idee</button><button type="submit" class="bpsend" id="bpSendText">Weitergeben</button></div>
         </form>
         <div class="bpdraw" id="bpDraw" hidden>
-          <div class="bppaper" id="bpPaper"><canvas id="bpCanvas" aria-label="Zeichenfläche"></canvas><div class="bpink" aria-hidden="true"><i id="bpInk"></i></div></div>
-          <div class="bptools">
-            <div class="bpcolors" role="radiogroup" aria-label="Farbe">${NAMES.map((n, i) => `<button type="button" role="radio" class="bpc" data-c="${i}" style="--c:${COLORS[i]}" aria-label="${n}"></button>`).join("")}</div>
-            <div class="bpsizes" role="radiogroup" aria-label="Stiftgröße">${SIZES.map((s, i) => `<button type="button" role="radio" class="bps" data-s="${i}" aria-label="Größe ${i + 1}"><i style="--d:${Math.max(4, s * 0.9)}px"></i></button>`).join("")}</div>
-            <button type="button" class="bptool" id="bpErase" aria-pressed="false" title="Radierer">${ERASER}</button>
-            <button type="button" class="bptool" id="bpUndo" title="Rückgängig">${UNDO}</button>
-            <button type="button" class="bpsend" id="bpSendDraw">Weitergeben</button>
-          </div>
+          <div id="bpPad"></div>
         </div>
         <div class="bpwait" id="bpWait" hidden></div>
       </section>
@@ -67,8 +50,10 @@
       </section>
     </main>`;
   document.body.append(root);
-  const canvas = $("bpCanvas"),
-    ctx = canvas.getContext("2d");
+  const pad = PAD.mount($("bpPad"), {
+    canDraw: () => view?.phase === "create" && view.kind === "drawing" && !me()?.submitted,
+    action: `<button type="button" class="bpsend" id="bpSendDraw">Weitergeben</button>`,
+  });
 
   /* ---------- Zustand ---------- */
   let active = false,
@@ -78,13 +63,7 @@
     snapServer = 0,
     raf = 0,
     stepKey = "",
-    strokes = [], // eigene Zeichnung: [x1,y1,x2,y2,farbe,größe]
-    lines = [], // Anzahl Segmente je Strich, für Rückgängig
-    pen = null,
-    color = 0,
-    sizeI = 1,
-    erasing = false,
-    revision = 0,
+    revision = 0, // Textänderungen; die Zeichnung zählt selbst (pad.revision)
     sentRev = 0,
     draftAt = 0,
     lastTick = -1,
@@ -122,8 +101,6 @@
   }
   S.on("room", sync);
   S.on("left", () => active && stop());
-  addEventListener("resize", () => active && sizeCanvas());
-  new ResizeObserver(() => active && sizeCanvas()).observe($("bpPaper"));
 
   /* ---------- Server ---------- */
   S.on("state", (packet) => {
@@ -167,7 +144,7 @@
         : `<p class="bplead">Hier kam kein Satz an. Zeichne etwas Lustiges, das andere beschreiben können.</p>`;
     else task = t?.value ? `<p class="bplead">Was ist auf dem Bild? Beschreib es in einem Satz.</p><canvas class="bpshow" id="bpShow" width="900" height="500" aria-label="Zeichnung zum Beschreiben"></canvas>` : `<p class="bplead">Hier kam keine Zeichnung an. Denk dir einen neuen Satz aus.</p>`;
     $("bpTask").innerHTML = task;
-    if ($("bpShow")) paintDrawing($("bpShow"), t.value);
+    if ($("bpShow")) PAD.paint($("bpShow"), t.value);
     $("bpWrite").hidden = v.kind !== "text";
     $("bpDraw").hidden = v.kind !== "drawing";
     $("bpWait").hidden = true;
@@ -178,11 +155,8 @@
       countText();
       if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => $("bpText").focus({ preventScroll: true }), 60);
     } else {
-      if (draft?.value?.strokes) {
-        strokes = draft.value.strokes.map((s) => [...s]);
-        lines = [strokes.length];
-      }
-      setTimeout(sizeCanvas, 0);
+      if (draft?.value?.strokes) pad.set(draft.value);
+      setTimeout(pad.resize, 0);
     }
     if (v.step > 0) SFX.pick?.(v.step);
   }
@@ -243,145 +217,30 @@
   }
   // Entwurf regelmäßig sichern: läuft die Zeit ab, gilt er als Abgabe
   function saveDraft() {
-    if (!view || view.phase !== "create" || me()?.submitted || revision === sentRev || performance.now() - draftAt < 1200) return;
+    const rev = view?.kind === "drawing" ? pad.revision : revision;
+    if (!view || view.phase !== "create" || me()?.submitted || rev === sentRev || performance.now() - draftAt < 1200) return;
     draftAt = performance.now();
-    sentRev = revision;
-    const base = { roundId, action: "draft", step: view.step, revision: revision + view.step * 100000 };
+    sentRev = rev;
+    const base = { roundId, action: "draft", step: view.step, revision: rev + view.step * 100000 };
     if (view.kind === "text") {
       const text = $("bpText").value.trim();
       if (text) socket.emit("input", { ...base, text });
-    } else socket.emit("input", { ...base, drawing: { width: W, height: H, strokes } });
+    } else socket.emit("input", { ...base, drawing: pad.value() });
   }
 
   /* ---------- Zeichnen ---------- */
   function resetPad() {
-    strokes = [];
-    lines = [];
-    pen = null;
-    erasing = false;
+    pad.reset();
     revision = sentRev = 0;
-    paintTools();
-    paintPad();
-  }
-  function sizeCanvas() {
-    const r = $("bpPaper").getBoundingClientRect();
-    if (!r.width) return;
-    const dpr = S.perf?.() ? 1 : Math.min(2, devicePixelRatio || 1),
-      w = Math.round(r.width * dpr),
-      h = Math.round(r.height * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    paintPad();
-  }
-  function paintPad() {
-    if (!canvas.width) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    SK.paint(ctx, { strokes }, canvas.width, canvas.height);
-    $("bpInk").style.transform = `scaleX(${1 - strokes.length / SK.limit})`;
-    root.classList.toggle("inklow", strokes.length > SK.limit * 0.85);
-  }
-  function paintDrawing(c, value) {
-    const g = c.getContext("2d");
-    if (value?.strokes) SK.paint(g, value, c.width, c.height);
-    else {
-      g.fillStyle = PAPER;
-      g.fillRect(0, 0, c.width, c.height);
-    }
-  }
-  const toWorld = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: Math.max(0, Math.min(W, ((e.clientX - r.left) / r.width) * W)), y: Math.max(0, Math.min(H, ((e.clientY - r.top) / r.height) * H)) };
-  };
-  const canDraw = () => view?.phase === "create" && view.kind === "drawing" && !me()?.submitted;
-  function addSeg(a, b) {
-    if (strokes.length >= SK.limit) return false;
-    strokes.push([Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y), erasing ? PAPER : COLORS[color], erasing ? Math.max(14, Math.round(SIZES[sizeI] * 1.6)) : SIZES[sizeI]]);
-    lines[lines.length - 1]++;
-    revision++;
-    return true;
-  }
-  canvas.addEventListener("pointerdown", (e) => {
-    if (!canDraw() || e.button > 0) return;
-    e.preventDefault();
-    try {
-      canvas.setPointerCapture(e.pointerId);
-    } catch {}
-    const p = toWorld(e);
-    pen = { id: e.pointerId, x: p.x, y: p.y, moved: false };
-    lines.push(0);
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!pen || e.pointerId !== pen.id) return;
-    const list = e.getCoalescedEvents?.();
-    for (const ev of list?.length ? list : [e]) {
-      const p = toWorld(ev);
-      // Mindestabstand hält die Zeichnung unter der Strich-Grenze
-      if (Math.hypot(p.x - pen.x, p.y - pen.y) < 7) continue;
-      if (!addSeg(pen, p)) break;
-      pen.x = p.x;
-      pen.y = p.y;
-      pen.moved = true;
-    }
-    paintPad();
-  });
-  const lift = (e) => {
-    if (!pen || e.pointerId !== pen.id) return;
-    const p = toWorld(e);
-    if (!pen.moved || Math.hypot(p.x - pen.x, p.y - pen.y) > 1) addSeg(pen, p);
-    if (!lines.at(-1)) lines.pop();
-    pen = null;
-    paintPad();
-  };
-  canvas.addEventListener("pointerup", lift);
-  canvas.addEventListener("pointercancel", lift);
-  function paintTools() {
-    root.querySelectorAll(".bpc").forEach((b) => b.setAttribute("aria-checked", String(!erasing && +b.dataset.c === color)));
-    root.querySelectorAll(".bps").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.s === sizeI)));
-    $("bpErase").setAttribute("aria-pressed", String(erasing));
-    root.style.setProperty("--bppen", erasing ? "#c9bfb3" : COLORS[color]);
-  }
-  function undo() {
-    const n = lines.pop();
-    if (!n) return;
-    strokes.length -= n;
-    revision++;
-    paintPad();
   }
   $("bpDraw").addEventListener("click", (e) => {
-    const c = e.target.closest("[data-c]"),
-      s = e.target.closest("[data-s]");
-    if (c) {
-      color = +c.dataset.c;
-      erasing = false;
-    } else if (s) sizeI = +s.dataset.s;
-    else if (e.target.closest("#bpErase")) erasing = !erasing;
-    else if (e.target.closest("#bpUndo")) return undo();
-    else if (e.target.closest("#bpSendDraw")) {
-      if (!strokes.length) {
-        S.toast("Erst etwas zeichnen.", true);
-        return;
-      }
-      return submit({ drawing: { width: W, height: H, strokes } });
-    } else return;
-    paintTools();
-  });
-  addEventListener("keydown", (e) => {
-    if (!active || !canDraw() || S.dialogOpen() || e.target.closest?.("input,textarea")) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      undo();
-    } else if (/^[1-9]$/.test(e.key)) {
-      color = +e.key - 1;
-      erasing = false;
-      paintTools();
-    } else if (e.key === "e" || e.key === "E") {
-      erasing = !erasing;
-      paintTools();
+    if (!e.target.closest("#bpSendDraw")) return;
+    if (!pad.count()) {
+      S.toast("Erst etwas zeichnen.", true);
+      return;
     }
+    submit({ drawing: pad.value() });
   });
-  paintTools();
 
   /* ---------- Aufdecken ---------- */
   function openGallery() {
@@ -415,7 +274,7 @@
       else if (e.kind === "text") item.innerHTML = `${who}<blockquote>${esc(e.value)}</blockquote>`;
       else {
         item.innerHTML = `${who}<canvas width="900" height="500"></canvas>`;
-        paintDrawing(item.querySelector("canvas"), e.value);
+        PAD.paint(item.querySelector("canvas"), e.value);
       }
       el.append(item);
       if (i > have - 1) SFX.pick?.(i);
@@ -488,5 +347,5 @@
     }
   }
 
-  window.GiGPost = { state: () => ({ active, view, strokes: strokes.length, gal }) };
+  window.GiGPost = { state: () => ({ active, view, strokes: pad.count(), gal }) };
 })();
