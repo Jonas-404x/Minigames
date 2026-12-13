@@ -636,9 +636,10 @@ const rhythm = {
     g.players[id].perfect + " Perfect · beste Kombo " + g.players[id].best,
 };
 
-function stackX(g, p) {
+// Der Block pendelt; Wind (nach einem perfekten Treffer eines anderen) macht ihn schneller.
+function stackX(g, p, t = g.t) {
   const travel = 690 - p.width;
-  const phase = (g.t - p.phaseAt) * (1.15 + p.height * 0.075);
+  const phase = (t - p.phaseAt) * (1.15 + p.height * 0.075) * (p.gust || 1);
   return 120 + (Math.sin(phase) + 1) * 0.5 * travel;
 }
 const stack = {
@@ -663,44 +664,71 @@ const stack = {
       alive: true,
       phaseAt: 0,
       last: 0,
+      combo: 0,
+      best: 0,
+      wind: 0,
+      gust: 1,
+      drop: null,
     })),
   }),
   input(g, id, input, now) {
     const p = g.players[id];
     if (input.action !== "drop" || !p.alive || now - p.last < 220) return false;
     p.last = now;
-    const x = stackX(g, p),
+    // Der Client schickt, wann er gedrückt hat (Spielzeit). Bis 0,3 s zurück wird das geglaubt,
+    // damit der Ping nicht über perfekt oder daneben entscheidet.
+    const at = number(input.at) ? clamp(input.at, Math.max(p.phaseAt, g.t - 0.3), g.t) : g.t;
+    const x = stackX(g, p, at),
       top = p.tower.at(-1),
       left = Math.max(x, top.x),
       right = Math.min(x + p.width, top.x + top.w);
+    const next = () => {
+      p.phaseAt = g.t;
+      p.gust = p.wind > 0 ? 1.35 : 1;
+      if (p.wind > 0) p.wind--;
+    };
     if (right - left < 8) {
       p.errors++;
+      p.combo = 0;
       if (p.errors >= 2) p.alive = false;
-      p.phaseAt = g.t;
+      p.drop = { n: (p.drop?.n || 0) + 1, x, w: p.width, miss: true };
+      next();
       return true;
     }
     let width = right - left,
-      nx = left;
+      nx = left,
+      perfect = false;
     if (Math.abs(x - top.x) < 9) {
+      perfect = true;
       p.perfect++;
+      p.combo++;
+      p.best = Math.max(p.best, p.combo);
       width = Math.min(260, top.w + 8);
       nx = top.x - (width - top.w) / 2;
-    }
+      // Perfekt schickt den anderen Wind für ihren nächsten Block
+      if (!g.solo)
+        for (const [oid, o] of Object.entries(g.players))
+          if (o !== p && o.alive) o.wind = Math.min(2, (o.wind || 0) + 1);
+    } else p.combo = 0;
+    const cut = perfect ? null : x < left ? { x, w: left - x } : x + p.width > right ? { x: right, w: x + p.width - right } : null;
+    p.drop = { n: (p.drop?.n || 0) + 1, x, w: p.width, perfect, cut };
     p.width = width;
     p.tower.push({ x: nx, w: width });
     p.height++;
-    p.phaseAt = g.t;
+    next();
     return true;
   },
   tick(g, dt, now, r) {
     g.t += dt;
-    return living(g, r).length <= (g.solo ? 0 : 1);
+    // Gewertet wird die Höhe: Wer noch steht, darf weiterbauen, bis alle raus sind oder die Zeit um ist.
+    return living(g, r).length === 0;
   },
   view: (g) => ({
+    t: g.t,
     players: Object.fromEntries(
       Object.entries(g.players).map(([id, p]) => [
         id,
-        { ...p, x: stackX(g, p) },
+        { ...p, tower: p.tower.slice(-14), x: stackX(g, p) },
       ]),
     ),
   }),
@@ -709,7 +737,7 @@ const stack = {
     g.players[id].perfect * 50 +
     Math.round(g.players[id].width),
   detail: (g, id) =>
-    g.players[id].height + " Blöcke · " + g.players[id].perfect + " Perfect",
+    g.players[id].height + " Blöcke · " + g.players[id].perfect + " perfekt" + (g.players[id].best > 1 ? " · beste Serie " + g.players[id].best : ""),
 };
 
 const aim = {
