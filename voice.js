@@ -204,8 +204,16 @@ function settleDub(g, now) {
       p.crowdWins++;
     }
   }
+  // Bester Take des Durchgangs: wird in der Auflösung noch einmal für alle abgespielt.
+  let top = null;
+  for (const [id, p] of Object.entries(g.players))
+    if (p.pcm && (!top || p.score + (winners.includes(id) ? 150 : 0) > top.points))
+      top = { id, points: p.score + (winners.includes(id) ? 150 : 0), duration: p.pcm.length / 2 / RATE };
+  const replayAt = now + 2600;
   g.roundResults.push({
     clip: g.clip.name,
+    best: top?.id || null,
+    replayAt: top ? replayAt : null,
     winners,
     counts,
     rows: Object.entries(g.players).map(([id, p]) => ({
@@ -215,7 +223,8 @@ function settleDub(g, now) {
     })),
   });
   g.phase = "reveal";
-  g.nextAt = now + 4000;
+  // Ohne Aufnahme bleibt es bei 4 s, sonst Punkte hochzählen plus Wiederholung des besten Takes.
+  g.nextAt = top ? Math.max(now + 4000, replayAt + top.duration * 1000 + 1400) : now + 4000;
 }
 const dub = {
   title: "Meme Dub Studio",
@@ -267,7 +276,7 @@ const dub = {
     (g.settings.listen +
       g.settings.record +
       Object.keys(g.players).length * 7 +
-      22),
+      28),
   meta: (g) => ({
     name: g.clip.name,
     duration: g.clip.duration,
@@ -382,9 +391,8 @@ const dub = {
       ? Math.round(
           p.matches.reduce((a, b) => a + b, 0) / p.matches.length / 10,
         ) +
-          " % Ø Soundmatch · " +
-          p.crowdWins +
-          " Publikumssiege"
+          " % Ø Soundmatch" +
+          (p.crowdWins ? " · " + p.crowdWins + (p.crowdWins === 1 ? " Publikumssieg" : " Publikumssiege") : "")
       : p.pcm
         ? (p.score / 10).toFixed(1) + " % Soundmatch"
         : "Keine Aufnahme abgegeben";

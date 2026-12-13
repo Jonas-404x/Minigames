@@ -359,12 +359,17 @@
       const bots = botCount();
       const edit = host && id === room.selected,
         rs = room.settings?.race || {};
+      const ds = room.settings?.dub || {},
+        clips = room.clips || [],
+        fresh = clips.filter((c) => c.enabled && !c.used).length;
       const rounds =
-        g.id === "race"
+        g.id === "dub"
+          ? `<span class="opt">Clips <b class="num">${fresh}</b>${edit ? `<button type="button" class="pick" data-clips>Verwalten</button>` : `<button type="button" class="pick" data-clips>Ansehen</button>`}</span><span class="opt">Runden <b class="num">${ds.rounds || 1}</b>${edit ? `<button type="button" data-drounds="-1" aria-label="Eine Runde weniger" ${(ds.rounds || 1) <= 1 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-drounds="1" aria-label="Eine Runde mehr" ${(ds.rounds || 1) >= Math.min(12, Math.max(1, fresh)) ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`
+          : g.id === "race"
           ? `<span class="opt">Strecke ${edit ? `<button type="button" class="pick" data-track>${esc(TRACKS[rs.track] || TRACKS.coast)}</button>` : `<b>${esc(TRACKS[rs.track] || TRACKS.coast)}</b>`}</span><span class="opt">Runden <b class="num">${rs.laps || 3}</b>${edit ? `<button type="button" data-laps="-1" aria-label="Eine Runde weniger" ${(rs.laps || 3) <= 1 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-laps="1" aria-label="Eine Runde mehr" ${(rs.laps || 3) >= 5 ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`
           : `<span class="opt">Runden <b class="num">7</b></span>`;
       opts = `<span class="opt">${esc(g.minutes)}</span>${rounds}<span class="opt">Steuerung <b>${matchMedia("(pointer:coarse)").matches ? "Touch" : esc(g.controls)}</b></span>
-        <span class="opt">Bots <b class="num">${bots}</b>${host && id === room.selected ? `<button type="button" data-bots="-1" aria-label="Bot weniger" ${bots <= 0 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-bots="1" aria-label="Bot mehr" ${bots >= 3 || room.players.length + bots >= MAX ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`;
+        ${!BOT_GAMES.includes(g.id) ? "" : `<span class="opt">Bots <b class="num">${bots}</b>${host && id === room.selected ? `<button type="button" data-bots="-1" aria-label="Bot weniger" ${bots <= 0 ? "disabled" : ""}>${ICON.minus}</button><button type="button" data-bots="1" aria-label="Bot mehr" ${bots >= 3 || room.players.length + bots >= MAX ? "disabled" : ""}>${ICON.plus}</button>` : ""}</span>`}`;
     }
     el.innerHTML = `<div class="art"><div class="art">${ART[g.art] || ""}</div></div>
       ${wishers.length ? `<span class="wishes"><span class="figs">${wishers.slice(0, 4).map((p) => FIG.svg(p.avatar?.figure, 20, { noBase: true })).join("")}</span>${wishers.length} ${wishers.length === 1 ? "will" : "wollen"} das</span>` : ""}
@@ -377,12 +382,18 @@
       el.classList.add("swap");
     }
   }
-  $("chosen").addEventListener("click", (e) => {
+  $("chosen").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-bots]");
     if (b && !b.disabled) setBots(botCount() + Number(b.dataset.bots));
     const rs = S.room?.settings?.race || {};
     const l = e.target.closest("[data-laps]");
     if (l && !l.disabled) raceSetting({ laps: Math.max(1, Math.min(5, (rs.laps || 3) + Number(l.dataset.laps))) });
+    if (e.target.closest("[data-clips]")) S.openClips?.();
+    const dr = e.target.closest("[data-drounds]");
+    if (dr && !dr.disabled) {
+      const r = await rpc("settings", { dub: { rounds: Math.max(1, Math.min(12, (S.room?.settings?.dub?.rounds || 1) + Number(dr.dataset.drounds))) } });
+      if (!r.ok) toast(r.error || "Das geht gerade nicht.", true);
+    }
     if (e.target.closest("[data-track]")) {
       const ids = Object.keys(TRACKS);
       raceSetting({ track: ids[(ids.indexOf(rs.track || "coast") + 1) % ids.length] });
@@ -439,6 +450,23 @@
       btn.disabled = true;
       return;
     }
+    // Dub braucht Clips: ohne Clip führt der Knopf direkt zur Clip-Verwaltung
+    const fresh = (room.clips || []).filter((c) => c.enabled && !c.used).length;
+    if (room.selected === "dub" && fresh < (room.settings?.dub?.rounds || 1)) {
+      const used = (room.clips || []).some((c) => c.used);
+      if (host) {
+        status.innerHTML = fresh ? `<b>Nur ${fresh} ${fresh === 1 ? "Clip" : "Clips"} frei.</b> Weniger Runden einstellen oder Clips hinzufügen.` : used ? "<b>Alle Clips sind gespielt.</b> Gib sie wieder frei oder füg neue hinzu." : "<b>Noch kein Clip.</b> Lade einen kurzen Satz hoch oder nimm selbst einen auf.";
+        label.textContent = "Clips hinzufügen";
+        btn.dataset.clips = "1";
+      } else {
+        status.innerHTML = "Der Host fügt gerade Clips hinzu.";
+        label.textContent = me?.ready ? "Doch nicht bereit" : "Bereit";
+        if (!me?.ready) btn.className = "btn big teal";
+        delete btn.dataset.clips;
+      }
+      return;
+    }
+    delete btn.dataset.clips;
     if (host) {
       const bots = botCount();
       if (room.players.length === 1) {
@@ -463,6 +491,7 @@
   $("goBtn").addEventListener("click", async () => {
     const room = S.room;
     if (!room || starting) return;
+    if ($("goBtn").dataset.clips) return S.openClips?.();
     starting = true;
     $("goBtn").classList.add("busy");
     try {
