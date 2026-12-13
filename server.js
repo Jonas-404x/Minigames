@@ -27,7 +27,7 @@ const MAX_PLAYERS = 8;
 const MAX_ROOMS = 100;
 const STEP_MS = 1000 / 60;
 const COUNTDOWN_MS = 3000;
-const RESULTS_MS = 9500;
+const RESULTS_MS = 8000;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const round1 = (n) => Math.round(n * 10) / 10;
 const randInt = (a, b) => crypto.randomInt(a, b + 1);
@@ -1063,7 +1063,7 @@ function createArcade({
       }
     }
     room.phase = "results";
-    room.returnAt = clock() + (round.game === "sizeup" ? 30000 : RESULTS_MS);
+    room.returnAt = clock() + (round.game === "sizeup" ? 15000 : RESULTS_MS);
     broadcastSnapshot(room, clock());
     broadcastRoom(room);
   }
@@ -1955,15 +1955,8 @@ function createArcade({
           ok: false,
           error: "Wähle das Spiel zuerst für die Lobby aus.",
         });
-      if (
-        !practice &&
-        [...room.players.values()].some((p) => p.id !== room.hostId && !p.ready)
-      )
-        return reply(ack, {
-          ok: false,
-          error:
-            "Die Mitspieler müssen zuerst Bereit drücken. Der Host startet direkt.",
-        });
+      // Bereit ist nur ein Hinweis für den Host. Früher blockierte es den Start und wurde bei
+      // jedem Spielwechsel und nach jeder Runde zurückgesetzt: Starten wirkte dann kaputt.
       if (room.settings.teams) {
         const ids = [...room.players.keys()];
         ids.forEach((id, i) => {

@@ -1096,3 +1096,14 @@ body.in-game .malheur.on{display:flex;flex-direction:column}
 .fmcard.fake{background:var(--brick);box-shadow:0 0 0 3px #fff3}
 @media (max-width:820px){.fmhud{padding:12px 12px 8px 118px}.fmdesk{padding:4px 10px 18px}}
 @media (prefers-reduced-motion:reduce){.fmcard,.fmwait{animation:none}}
+
+/* ---------- Countdown vor jeder Runde (shell.js) ---------- */
+.cdown{position:fixed;inset:0;z-index:45;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgb(26 18 13/.55),rgb(26 18 13/.2) 60%,transparent)}
+.cdown[hidden]{display:none}
+.cdown>div{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--cream);text-align:center;text-shadow:0 4px 24px rgb(0 0 0/.45)}
+.cdown small{font:600 13px "IBM Plex Mono";letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.cdown b{font:800 clamp(90px,18vw,170px)/1 "IBM Plex Sans",system-ui,sans-serif;animation:cdpop .9s var(--ease) both}
+.cdown span{font-size:15px;font-weight:600;padding:5px 12px;border-radius:99px;background:rgb(26 18 13/.55)}
+.cdown.go b{color:var(--ochre);animation:cdgo .65s ease-out both}
+@keyframes cdpop{from{opacity:0;scale:.8}25%{opacity:1;scale:1}to{opacity:.9;scale:.96}}
+@keyframes cdgo{from{opacity:0;scale:.85}30%{opacity:1;scale:1.05}to{opacity:0;scale:1.15}}

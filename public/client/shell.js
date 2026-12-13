@@ -156,4 +156,53 @@
     lastPhase = null;
     hideResults(true);
   });
+
+  /* ---------- Countdown vor jeder Runde ----------
+     Der Server wartet nach dem Start drei Sekunden. Ohne Anzeige wirkt das Spiel in dieser
+     Zeit kaputt. Kuppelkrawall und Grand Prix zeigen ihren eigenen Countdown. */
+  const OWN_COUNTDOWN = new Set(["arena", "race"]);
+  const cd = document.createElement("div");
+  cd.className = "cdown";
+  cd.setAttribute("aria-live", "assertive");
+  cd.hidden = true;
+  document.body.append(cd);
+  let cdRound = null,
+    cdShown = null,
+    cdTimer = 0;
+  function cdTick() {
+    const room = S.room,
+      r = room?.round;
+    if (!r || r.id !== cdRound || !["countdown", "playing"].includes(room.phase)) return cdHide();
+    const left = Math.ceil((r.startsAt - S.serverNow()) / 1000);
+    if (left > 0) {
+      if (left !== cdShown && left <= 5) {
+        cdShown = left;
+        const g = S.gameById?.(r.game);
+        cd.innerHTML = `<div><small>${esc(g?.name || "")}</small><b>${left}</b>${g?.controls ? `<span>${esc(g.controls)}</span>` : ""}</div>`;
+        cd.hidden = false;
+        cd.classList.remove("go");
+        SFX.count?.(false);
+      }
+      cdTimer = setTimeout(cdTick, 60);
+    } else if (cdShown !== "go") {
+      cdShown = "go";
+      cd.innerHTML = "<div><b>Los!</b></div>";
+      cd.classList.add("go");
+      SFX.go?.();
+      cdTimer = setTimeout(cdHide, 650);
+    }
+  }
+  function cdHide() {
+    clearTimeout(cdTimer);
+    cd.hidden = true;
+  }
+  S.on("room", (room) => {
+    const r = room?.round;
+    if (room?.phase !== "countdown" || !r || OWN_COUNTDOWN.has(r.game) || r.id === cdRound) return;
+    cdRound = r.id;
+    cdShown = null;
+    clearTimeout(cdTimer);
+    cdTick();
+  });
+  S.on("left", cdHide);
 })();

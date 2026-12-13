@@ -345,9 +345,8 @@ test("Private rivalry and mastery count only real rewarded rounds; the host star
   await call(b, "lobby", { action: "join", name: "Bobby", code: a.room.code });
   await until(() => a.room.players.length === 2);
   await call(a, "wish", { game: "click" });
-  assert.equal((await call(a, "start", { game: "click" })).ok, false);
-  await call(b, "ready", { ready: true });
-  assert.equal(a.room.players.find((p) => p.uid === "alice").ready, false);
+  // Der Host startet auch, wenn der Gast noch nicht Bereit gedrückt hat
+  assert.equal(a.room.players.find((p) => p.uid === "bob").ready, false);
   assert.equal((await call(a, "start", { game: "click" })).ok, true);
   step(3001);
   await until(() => a.room.phase === "playing");

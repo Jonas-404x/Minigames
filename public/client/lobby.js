@@ -481,15 +481,14 @@
         label.textContent = "Training starten";
         status.innerHTML += shortClips;
       } else if (missing.length) {
-        status.innerHTML = `<b>${guests.length - missing.length} von ${guests.length} bereit.</b> ${esc(missing.map((p) => p.name).slice(0, 2).join(", "))}${missing.length > 2 ? " und weitere" : ""} ${missing.length === 1 ? "fehlt" : "fehlen"} noch.`;
+        status.innerHTML = `<b>${guests.length - missing.length} von ${guests.length} bereit.</b> Du kannst trotzdem starten.` + shortClips;
         label.textContent = "Spiel starten";
-        btn.disabled = true;
       } else {
         status.innerHTML = "<b>Alle bereit.</b> Los geht’s, wenn du startest." + shortClips;
         label.textContent = "Spiel starten";
       }
     } else {
-      status.innerHTML = me?.ready ? "<b>Du bist bereit.</b> Der Host startet gleich." : "Drück auf Bereit, damit der Host starten kann.";
+      status.innerHTML = me?.ready ? "<b>Du bist bereit.</b> Der Host startet gleich." : "Der Host startet das Spiel. Mit Bereit zeigst du, dass du so weit bist.";
       label.textContent = me?.ready ? "Doch nicht bereit" : "Bereit";
       if (me?.ready) btn.className = "btn big quiet";
       else btn.className = "btn big teal";
