@@ -218,9 +218,33 @@ const topics = [
   { category: "Tier", word: "Krake" },
   { category: "Fahrzeug", word: "Segelboot" },
   { category: "Essen", word: "Eisbecher" },
+  { category: "Tier", word: "Giraffe" },
+  { category: "Tier", word: "Schnecke" },
+  { category: "Tier", word: "Eule" },
+  { category: "Essen", word: "Brezel" },
+  { category: "Essen", word: "Spiegelei" },
+  { category: "Essen", word: "Wassermelone" },
+  { category: "Ort", word: "Zeltplatz" },
+  { category: "Ort", word: "Schwimmbad" },
+  { category: "Ort", word: "Burg" },
+  { category: "Gegenstand", word: "Wecker" },
+  { category: "Gegenstand", word: "Gießkanne" },
+  { category: "Gegenstand", word: "Kopfhörer" },
+  { category: "Fahrzeug", word: "Traktor" },
+  { category: "Fahrzeug", word: "Rakete" },
+  { category: "Fahrzeug", word: "Seilbahn" },
+  { category: "Wetter", word: "Regenbogen" },
+  { category: "Wetter", word: "Gewitter" },
+  { category: "Wetter", word: "Schneemann" },
+  { category: "Beruf", word: "Feuerwehrfrau" },
+  { category: "Beruf", word: "Zauberer" },
+  { category: "Beruf", word: "Koch" },
 ];
 function fakerTurn(g, at) {
-  g.topic = pick(topics);
+  // Kein Begriff zweimal im selben Spiel
+  const fresh = topics.filter((t) => !(g.usedTopics || []).includes(t.word));
+  g.topic = pick(fresh.length ? fresh : topics);
+  g.usedTopics = [...(g.usedTopics || []), g.topic.word];
   g.faker = pick(g.ids);
   g.phase = "draw";
   g.at = at;

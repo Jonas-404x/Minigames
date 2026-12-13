@@ -73,7 +73,10 @@ Object.assign(ART, {
     <rect x="20" y="180" width="140" height="60" rx="12" fill="${K}"/><rect x="236" y="180" width="160" height="60" rx="12" fill="${K}"/>
     <path d="M110 170q80-130 160 0" fill="none" stroke="${C}" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
     <g transform="translate(176 66) rotate(14)"><rect x="-20" y="-20" width="40" height="40" rx="10" fill="${C}"/><circle cx="6" cy="-4" r="4" fill="${K}"/></g>
-    <circle cx="330" cy="70" r="26" fill="${D}" opacity=".5"/></svg>`
+    <circle cx="330" cy="70" r="26" fill="${D}" opacity=".5"/></svg>`,
+  faker: `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
+    ${[[52,64,-7],[150,50,2],[248,64,8]].map(([x,y,r],i)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect width="96" height="74" rx="10" fill="${C}"/>${i===1?`<path d="M24 52q12-34 24-14t24-12" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="22" r="6" fill="${K}"/>`:`<circle cx="48" cy="34" r="16" fill="none" stroke="${K}" stroke-width="5"/><path d="M28 60h40" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`}</g>`).join("")}
+    <g transform="translate(200 186)"><path d="M-62 0q62-34 124 0q-62 34-124 0z" fill="${K}"/><circle cx="-26" cy="0" r="9" fill="${C}"/><circle cx="26" cy="0" r="9" fill="${C}"/></g></svg>`
 });
 window.GiGArt = ART;
 })();

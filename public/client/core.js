@@ -29,7 +29,7 @@
     });
   }
 
-  // Die zehn Spiele des Spieleabends. Server-ids bleiben, Namen sind neu.
+  // Die Spiele des Spieleabends. Server-ids bleiben, Namen sind neu.
   const GAMES = [
     { id: "arena", art: "arena", name: "Kuppelkrawall", h: "ochre", tag: "2–8 · Action", short: "Murmeln schießen, ausweichen, schubsen. Der Rand bricht ein, nach jeder Runde gibt es einen neuen Trick.",
       how: [["Ziel", "Schubs die anderen vom Brett, bevor der Rand einbricht."], ["Nach jeder Runde", "Wähl einen neuen Trick. Wer hinten liegt, bekommt einen Rettungsring."], ["Finale", "Runde 7 zählt doppelt. Alles ist noch drin."]],
@@ -44,6 +44,9 @@
       minutes: "ca. 5 Min", controls: "WASD + Leertaste", ready: true, news: "Windschatten, Boost-Felder, Bots" },
     { id: "telephone", art: "relay", name: "Bildpost", h: "plum", tag: "3–8 · Kreativ", short: "Ein Satz wird zur Zeichnung, die Zeichnung wieder zum Satz. Am Ende seht ihr, was daraus wurde.", how: [["Schreiben", "Alle denken sich einen Satz aus. Dann wandert jedes Blatt eine Person weiter."], ["Zeichnen und Raten", "Bekommst du einen Satz, zeichnest du ihn. Bekommst du ein Bild, beschreibst du es."], ["Aufdecken", "Zum Schluss seht ihr jede Kette Stück für Stück und wählt eure Lieblingsgeschichte."]],
       minutes: "3–6 Min", controls: "Tastatur, Maus oder Finger", ready: true, news: "Schritt-für-Schritt-Aufdeckung, Abstimmung" },
+    { id: "faker", art: "faker", name: "Falschmaler", h: "ochre", tag: "3–8 · Bluffen", short: "Alle zeichnen denselben Begriff, nur eine Person kennt bloß die Kategorie. Findet sie.",
+      how: [["Zeichnen", "Alle zeichnen den Begriff. Der Falschmaler kennt nur die Kategorie und muss mitmalen."], ["Besprechen", "Alle Bilder liegen nebeneinander. Redet kurz: wer hat nur geraten?"], ["Abstimmen", "Tippt auf das verdächtige Bild. Entkommt der Falschmaler, holt er die meisten Punkte."]],
+      minutes: "ca. 3 Min", controls: "Maus oder Finger", ready: true, news: "Neu im Spieleabend" },
     { id: "golf", art: "golf", name: "Puttpanik", h: "blue", tag: "2–8 · Minigolf", short: "Sechs Bahnen mit Sand, Wasser und Banden. Alle schlagen gleichzeitig.",
       how: [["Zielen", "Irgendwo aufs Feld tippen und zurückziehen. Je weiter, desto fester."], ["Schlagen", "Loslassen schlägt. Die Vorschau zeigt den Weg bis zur ersten Bande."], ["Scorecard", "Sechs Bahnen, wenigste Schläge gewinnen. Wasser kostet einen Strafschlag."]],
       minutes: "3–4 Min", controls: "Ziehen oder Pfeiltasten", ready: true, news: "Alle spielen gleichzeitig, eigene Scorecard" },
