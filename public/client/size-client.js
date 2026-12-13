@@ -77,7 +77,7 @@
         <defs><linearGradient id="zShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>
         <g id="zGrid" class="zgrid"></g>
         <path id="zGround" class="zground"/>
-        <g id="zRef" class="zobj ref"></g><g id="zGhosts"></g><g id="zTgt" class="zobj tgt"></g>
+        <g id="zRef" class="zobj ref"></g><g id="zTgt" class="zobj tgt"></g><g id="zGhosts"></g>
         <g id="zMarks"></g>
       </svg>
       <div class="zzoom"><button type="button" class="zb" data-zoom="-1" aria-label="Rauszoomen">${ICON.minus}</button><button type="button" class="zb" data-zoom="1" aria-label="Reinzoomen">${ICON.plus}</button></div>

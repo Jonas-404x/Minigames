@@ -1980,7 +1980,7 @@ function createArcade({
       const signature = JSON.stringify([
         room.selected,
         room.settings,
-        [...room.players.values()].map((p) => [p.id, p.ready]),
+        [...room.players.values()].map((p) => p.id),
       ]);
       room.starting = true;
       try {
@@ -1998,7 +1998,7 @@ function createArcade({
           JSON.stringify([
             room.selected,
             room.settings,
-            [...room.players.values()].map((p) => [p.id, p.ready]),
+            [...room.players.values()].map((p) => p.id),
           ])
       )
         return reply(ack, { ok: false, error: "Lobby geändert." });
