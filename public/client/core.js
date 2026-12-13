@@ -20,7 +20,7 @@
     bag: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`,
     speaker: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>`,
   };
-  const LOGO = `<svg viewBox="0 0 26 28" aria-hidden="true"><circle cx="13" cy="7" r="5.5" fill="#e8662c"/><path d="M4 27c0-8 3.5-12 9-14 5.5 2 9 6 9 14z" fill="#e8662c"/></svg>`;
+  const LOGO = `<svg aria-hidden="true" viewBox="0 0 28 28"><rect width="28" height="28" rx="8" fill="#e8662c"/><circle cx="10.5" cy="8.6" r="3.7" fill="#fff8ec"/><path d="M4.8 22.2c0-5.4 2.4-8.4 5.7-9.5 3.3 1.1 5.7 4.1 5.7 9.5z" fill="#fff8ec"/><circle cx="18" cy="11" r="3.4" fill="#2b1f17" stroke="#e8662c" stroke-width="1.3"/><path d="M12.6 22.2c0-4.7 2.3-7.4 5.4-8.4 3.1 1 5.4 3.7 5.4 8.4z" fill="#2b1f17" stroke="#e8662c" stroke-width="1.3" stroke-linejoin="round"/><rect x="4" y="21.4" width="20" height="2.6" rx="1.3" fill="#2b1f17"/></svg>`;
   function paintIcons(root = document) {
     root.querySelectorAll("[data-icon]").forEach((el) => {
       if (el.dataset.painted) return;
@@ -34,6 +34,9 @@
     { id: "arena", art: "arena", name: "Kuppelkrawall", h: "ochre", tag: "2–8 · Action", short: "Murmeln schießen, ausweichen, schubsen. Der Rand bricht ein, nach jeder Runde gibt es einen neuen Trick.",
       how: [["Ziel", "Schubs die anderen vom Brett, bevor der Rand einbricht."], ["Nach jeder Runde", "Wähl einen neuen Trick. Wer hinten liegt, bekommt einen Rettungsring."], ["Finale", "Runde 7 zählt doppelt. Alles ist noch drin."]],
       minutes: "ca. 8 Min", controls: "WASD + Maus", ready: true, news: "Komplett neues Spiel, auch mit Bots" },
+    { id: "sizeup", art: "size", name: "Size it up", h: "plum", tag: "2–8 · Schätzen", short: "Zieh einen Gegenstand auf die Größe, die du schätzt. Fünf neue Paare jeden Tag.",
+      how: [["Schätzen", "Zieh den zweiten Gegenstand so groß, wie er neben dem ersten wirklich wäre."], ["Abgeben", "Alle schätzen verdeckt. Je näher dran, desto mehr Punkte, bis 100 pro Paar."], ["Auflösen", "Er wächst auf die echte Größe, eure Schätzungen erscheinen als Umrisse."]],
+      minutes: "ca. 3 Min", controls: "Ziehen oder Pfeiltasten", ready: true, news: "Neue Bühne mit Umrissen aller Schätzungen" },
     { id: "dub", art: "dub", name: "Dub Duell", h: "orange", tag: "2–8 · Mikro", short: "Hört einen Meme-Clip und sprecht ihn nach. Gewertet werden Betonung, Tonhöhe und Timing.",
       how: [["Hören", "Ein kurzer Clip läuft. Merk dir Betonung und Tempo."], ["Nachsprechen", "Nimm deine Version auf. Hohe oder tiefe Stimme ist egal, es zählt der Verlauf."], ["Vergleich", "Alle Versionen laufen nacheinander. Ab vier Leuten wählt ihr zusätzlich einen Liebling."]],
       minutes: "ca. 2 Min pro Clip", controls: "Mikrofon", ready: true, news: "Fair für hohe Stimmen, Ergebnis mit Tonspur-Vergleich" },
@@ -59,9 +62,6 @@
     { id: "runner", art: "gap", name: "Kantensprung", h: "orange", tag: "2–8 · Timing", short: "Springen, doppelt springen, ducken. Timing schlägt Dauertippen.",
       how: [["Laufen", "Du rennst von allein über die Dächer. Alle laufen dieselbe Strecke."], ["Springen", "Über Lücken und Rohre springen, in der Luft geht ein zweiter Sprung."], ["Ducken", "Unter Wäscheleinen ducken. Drei Leben, danach bist du raus."]],
       minutes: "1 Min", controls: "Leertaste und ↓", ready: true, news: "Die anderen laufen als Geister mit" },
-    { id: "sizeup", art: "size", name: "Size it up", h: "plum", tag: "2–8 · Schätzen", short: "Zieh einen Gegenstand auf die Größe, die du schätzt. Fünf neue Paare jeden Tag.",
-      how: [["Schätzen", "Zieh den zweiten Gegenstand so groß, wie er neben dem ersten wirklich wäre."], ["Abgeben", "Alle schätzen verdeckt. Je näher dran, desto mehr Punkte, bis 100 pro Paar."], ["Auflösen", "Er wächst auf die echte Größe, eure Schätzungen erscheinen als Umrisse."]],
-      minutes: "ca. 3 Min", controls: "Ziehen oder Pfeiltasten", ready: true, news: "Neue Bühne mit Umrissen aller Schätzungen" },
   ];
   const gameById = (id) => GAMES.find((g) => g.id === id);
 
@@ -185,6 +185,6 @@
     })
     .catch(() => {});
 
-  document.querySelectorAll("[data-logo]").forEach((a) => (a.innerHTML = LOGO + "GiG"));
+  document.querySelectorAll("[data-logo]").forEach((a) => (a.innerHTML = LOGO + "<span>GiG <small>Games</small></span>"));
   window.GiG.client = S;
 })();

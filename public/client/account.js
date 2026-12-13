@@ -182,6 +182,9 @@
     dlg.current = kind;
     dlg.onClose = onClose || null;
     dlg.lastFocus = document.activeElement;
+    // Breite der Scrollleiste merken, damit die Seite beim Sperren nicht nach rechts springt
+    const bar = innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty("--sbw", bar + "px");
     document.documentElement.classList.add("dlg-lock");
     requestAnimationFrame(() => {
       wrap.classList.add("on");
@@ -202,6 +205,7 @@
     dlg.current = null;
     dlg.onClose = null;
     document.documentElement.classList.remove("dlg-lock");
+    document.documentElement.style.removeProperty("--sbw");
     if (silent) el.remove();
     else {
       el.classList.remove("on");
