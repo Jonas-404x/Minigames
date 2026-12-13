@@ -103,15 +103,54 @@ function drawingPixels(strokes) {
   }
   return pixels;
 }
+const DRAW_MS = 45000,
+  CHOOSE_MS = 10000;
+// Abstand zweier Wörter (Einfügen, Löschen, Ersetzen), für "knapp daneben"
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
 function nextDrawing(g, now) {
-  g.secret = WORDS[rand(0, WORDS.length - 1)];
+  // Drei verschiedene Begriffe; die zeichnende Person darf vor dem ersten Strich wechseln
+  const pool = WORDS.filter((w) => !(g.used || []).includes(w)),
+    options = [];
+  while (options.length < 3 && pool.length) options.push(...pool.splice(rand(0, pool.length - 1), 1));
+  g.used = [...(g.used || []), ...options].slice(-30);
+  g.options = options;
+  g.secret = options[0];
   g.phase = "drawing";
-  g.turnEnds = now + 32000;
+  g.turnStart = now;
+  g.turnEnds = now + DRAW_MS;
   g.strokes = [];
   g.guessed = [];
   g.paintAt = {};
-  g.log.push({ text: "Neue Zeichnung! 32 Sekunden Zeit.", system: true });
+  g.close = {};
+  g.hintOrder = null;
+  g.log.push({ text: "Neue Zeichnung! 45 Sekunden Zeit.", system: true });
   g.log = g.log.slice(-24);
+}
+// Hinweise: bei der Hälfte und bei drei Vierteln der Zeit je ein Buchstabe (ab 5 Buchstaben)
+function hintMask(g, now) {
+  const letters = [...g.secret].map((c, i) => (c === " " ? -1 : i)).filter((i) => i >= 0);
+  if (!g.hintOrder || g.hintOrder.word !== g.secret) {
+    const order = [...letters];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = rand(0, i);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    g.hintOrder = { word: g.secret, order };
+  }
+  const part = (now - (g.turnStart ?? g.turnEnds - DRAW_MS)) / DRAW_MS,
+    count = letters.length < 5 ? 0 : part >= 0.75 ? 2 : part >= 0.5 ? 1 : 0,
+    shown = new Set(g.hintOrder.order.slice(0, count));
+  return [...g.secret].map((c, i) => (c === " " ? " " : shown.has(i) ? c : "_")).join("");
 }
 const draw = {
   title: "Sketch & Guess",
@@ -123,6 +162,8 @@ const draw = {
   difficulty: "Kreativ",
   description:
     "Einer zeichnet, alle anderen raten. Jeder kommt dran. Frühe Treffer belohnen Zeichner und Rater.",
+  // Jede Person zeichnet einmal: 45 s plus 3 s Auflösung, dazu etwas Luft
+  duration: (g) => g.ids.length * ((DRAW_MS + 3000) / 1000) + 6,
   controls:
     "Zeichner: Maus / Finger und Farbpalette · Rater: Begriff eingeben · Keine Buchstaben zeichnen",
   init(ids, startsAt) {
@@ -157,6 +198,19 @@ const draw = {
       g.strokes.push([...pts, color, size]);
       return true;
     }
+    if (input.action === "choose" && id === g.ids[g.turn]) {
+      // Nur vor dem ersten Strich und in den ersten Sekunden
+      if (
+        !Number.isInteger(input.index) ||
+        !g.options?.[input.index] ||
+        g.strokes.length ||
+        now - (g.turnStart ?? 0) > CHOOSE_MS
+      )
+        return false;
+      g.secret = g.options[input.index];
+      g.hintOrder = null;
+      return true;
+    }
     if (input.action === "clear" && id === g.ids[g.turn]) {
       g.strokes = [];
       g.clearId = (g.clearId || 0) + 1;
@@ -180,13 +234,19 @@ const draw = {
       ) {
         const points = Math.max(
           100,
-          Math.round(500 - (32000 - (g.turnEnds - now)) / 90),
+          Math.round(500 - (DRAW_MS - (g.turnEnds - now)) / 90),
         );
         p.score += points;
         g.players[g.ids[g.turn]].score += 100;
         g.guessed.push(id);
         g.log.push({ id, text: "hat es erraten! +" + points, solved: true });
-      } else g.log.push({ id, text });
+      } else {
+        g.log.push({ id, text });
+        // Knapp daneben (ein Buchstabe): nur die ratende Person bekommt den Hinweis
+        const a = normalize(text),
+          b = normalize(g.secret);
+        if (b.length >= 4 && distance(a, b) === 1) g.close[id] = now;
+      }
       g.log = g.log.slice(-24);
       return true;
     }
@@ -234,7 +294,14 @@ const draw = {
       phase: g.phase,
       turnEnds: g.turnEnds,
       word: viewer === g.ids[g.turn] || g.phase === "reveal" ? g.secret : null,
-      mask: g.secret.replace(/[^ ]/g, "_"),
+      mask: g.phase === "drawing" ? hintMask(g, now) : g.secret.replace(/[^ ]/g, "_"),
+      options:
+        viewer === g.ids[g.turn] && g.phase === "drawing" && !g.strokes.length && now - (g.turnStart ?? 0) <= CHOOSE_MS
+          ? g.options
+          : null,
+      chooseEnds: (g.turnStart ?? 0) + CHOOSE_MS,
+      close: !!(g.close && g.close[viewer] && now - g.close[viewer] < 2500),
+      turnStart: g.turnStart,
       strokes: g.strokes.slice(offset),
       strokeOffset: offset,
       clearId: g.clearId || 0,
