@@ -400,6 +400,19 @@ const estimates = [
   ["Wie viele Tage haben 13 Wochen?", 91, "Tage"],
   ["Wie viele Sekunden haben zwölf Minuten?", 720, "Sekunden"],
   ["Wie viele Kanten haben neun Würfel zusammen?", 108, "Kanten"],
+  // Feste Fakten, die sich nicht ändern
+  ["Wie viele Tasten hat ein Klavier?", 88, "Tasten"],
+  ["Wie viele Knochen hat ein erwachsener Mensch?", 206, "Knochen"],
+  ["Wie viele Meter ist ein Marathon lang?", 42195, "Meter"],
+  ["Wie viele Karten hat ein Skatblatt?", 32, "Karten"],
+  ["Wie viele Augen hat ein Würfel zusammengezählt?", 21, "Augen"],
+  ["Wie viele Länder grenzen an Deutschland?", 9, "Länder"],
+  ["Wie viele Zähne hat ein Erwachsener mit Weisheitszähnen?", 32, "Zähne"],
+  ["Wie viele Beine hat ein Hummer?", 10, "Beine"],
+  ["Wie viele Spieler hat eine Rugby-Union-Mannschaft auf dem Feld?", 15, "Spieler"],
+  ["Wie viele Felder hat ein Sudoku?", 81, "Felder"],
+  ["Wie viele Tage hat ein Schaltjahr?", 366, "Tage"],
+  ["Wie viele Steine hat ein Domino-Spiel mit Augen von 0 bis 6?", 28, "Steine"],
 ];
 const estimate = {
   ...header(
