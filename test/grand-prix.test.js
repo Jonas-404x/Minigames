@@ -107,3 +107,27 @@ test("Grand Prix: the verge beside the asphalt does not brake, only the grass do
     assert.ok(grass.speed < road.speed, id + " grass slows down");
   }
 });
+
+test("Grand Prix: driving wide on the verge through every corner still counts laps and the leader is placed first", () => {
+  for (const id of Object.keys(R.DEFINITIONS)) {
+    const g = game.init(["wide", "slow"], 0, { settings: { race: { track: id, laps: 1, collisions: false } } }),
+      r = round(["wide", "slow"]),
+      segs = g.track.segments,
+      off = g.track.width / 2 + R.VERGE - 0.4;
+    // Beide werden Stück für Stück am äußersten Rand entlanggeschoben, "slow" halb so weit.
+    const place = (p, k, side) => {
+      const s = segs[(segs.length - 4 + k) % segs.length],
+        nx = s.dz / s.length,
+        nz = -s.dx / s.length;
+      Object.assign(p, { x: s.x + nx * off * side, z: s.z + nz * off * side, heading: Math.atan2(s.dx, s.dz), vx: 0, vz: 0 });
+    };
+    for (let k = 0; k <= segs.length + 8 && !g.players.wide.finished; k++) {
+      place(g.players.wide, k, k % 40 < 20 ? 1 : -1);
+      place(g.players.slow, Math.floor(k / 2), -1);
+      game.tick(g, 1 / 60, 1000 + k * 50, r);
+    }
+    assert.equal(g.players.wide.finished, true, id + " lap counted on the verge");
+    assert.equal(g.players.wide.place, 1, id);
+    assert.equal(g.players.slow.place, 2, id);
+  }
+});

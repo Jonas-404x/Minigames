@@ -18,6 +18,12 @@
   document.body.append(menuBtn);
 
   const inGame = () => document.body.classList.contains("in-game");
+  // Leistungsmodus: weniger Landschaft und Pixel für schwache Geräte, gilt für alle Spiele.
+  S.perf = () => localStorage.getItem("gig-perf") === "on";
+  S.setPerf = (on) => {
+    localStorage.setItem("gig-perf", on ? "on" : "off");
+    S.emit("perf", on);
+  };
 
   function leaveText() {
     const room = S.room;
@@ -33,10 +39,18 @@
     const wrap = S.openDialog(
       "game-menu",
       "gm",
-      `<div class="box panel"><h2>Spiel verlassen?</h2><p class="sub">${esc(leaveText())}</p>
+      `<div class="box panel"><h2>Menü</h2><p class="sub">${esc(leaveText())}</p>
+        <button type="button" class="perfrow" data-perf aria-pressed="${S.perf()}"><span><b>Leistungsmodus</b><small>Weniger Landschaft, läuft flüssiger auf schwachen Geräten.</small></span><span class="tog"><i></i></span></button>
         <div class="row2"><button class="btn quiet" type="button" data-close autofocus>Weiterspielen</button><button class="btn" type="button" data-leave>Zum Hauptmenü</button></div></div>`,
     );
     wrap.querySelector("[data-leave]").addEventListener("click", leave);
+    const perf = wrap.querySelector("[data-perf]");
+    perf.addEventListener("click", () => {
+      const on = !S.perf();
+      perf.setAttribute("aria-pressed", String(on));
+      S.setPerf(on);
+      S.toast(on ? "Leistungsmodus an" : "Leistungsmodus aus");
+    });
   }
   async function leave() {
     S.closeDialog(true);

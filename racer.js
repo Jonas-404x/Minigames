@@ -112,18 +112,22 @@ const game = {
       n = checkpoints.length;
     for (const [id, p] of Object.entries(g.players)) {
       if ((!isBot(id) && !r.connected.has(id)) || p.finished) continue;
-      const previous = { x: p.x, z: p.z },
-        c = isBot(id) ? botControls(g, id, p, now) : r.controls[id];
+      const c = isBot(id) ? botControls(g, id, p, now) : r.controls[id];
       R.stepCar(p, c, dt, g.track, now);
       p.lastSeq = c.seq || 0;
-      const cp = g.track.segments[checkpoints[p.nextCheckpoint]],
-        len = cp.length;
-      const before =
-          ((previous.x - cp.x) * cp.dx + (previous.z - cp.z) * cp.dz) / len,
-        after = ((p.x - cp.x) * cp.dx + (p.z - cp.z) * cp.dz) / len;
-      const lateral =
-        Math.abs((p.x - cp.x) * cp.dz - (p.z - cp.z) * cp.dx) / len;
-      if (before < 0 && after >= 0 && lateral < g.track.width * 0.8) {
+      // Fortschritt entlang der Strecke: Wer die Kurve weit außen fährt, zählt trotzdem.
+      // Sprünge (Abkürzung übers Gras, Zurücksetzen) zählen nicht als Fahrt.
+      const L = g.track.length,
+        arc = R.nearest(g.track, p).at;
+      if (p.arc == null) p.arc = arc;
+      let moved = arc - p.arc;
+      moved -= L * Math.round(moved / L);
+      const steady = moved > 0 && moved < 25;
+      for (let k = 0; steady && k < n; k++) {
+        // Genau auf dem Checkpoint gelandet zählt auch (Rundung).
+        let ahead = g.track.segments[checkpoints[p.nextCheckpoint]].at - p.arc;
+        if (ahead < -1e-6) ahead += L;
+        if (ahead > moved + 1e-6) break;
         if (p.nextCheckpoint === 0 && p.checkpoints > 0) {
           p.lap++;
           const lapTime = now - p.lapAt;
@@ -139,11 +143,16 @@ const game = {
         }
         p.checkpoints++;
         p.nextCheckpoint = (p.nextCheckpoint + 1) % n;
+        if (p.finished) break;
       }
-      // A checkpoint-relative metric prevents reversing or cutting across the map to gain laps.
-      const target = g.track.points[checkpoints[p.nextCheckpoint]],
-        distance = Math.hypot(p.x - target.x, p.z - target.z);
-      p.progress = p.checkpoints + 1 / (1 + distance / 100);
+      p.arc = arc;
+      // Platz-Maß: erreichte Checkpoints plus Anteil der Strecke bis zum nächsten.
+      // Rückwärts oder quer übers Feld bringt so nichts.
+      const from = g.track.segments[checkpoints[(p.nextCheckpoint - 1 + n) % n]].at,
+        to = g.track.segments[checkpoints[p.nextCheckpoint]].at,
+        span = (((to - from) % L) + L) % L || L,
+        part = (((arc - from) % L) + L) % L;
+      p.progress = p.checkpoints + Math.min(0.999, part <= span ? part / span : 0);
       if (Math.abs(p.x) > 1500 || Math.abs(p.z) > 1500)
         game.input(g, id, { action: "reset" }, now);
     }

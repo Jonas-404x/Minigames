@@ -196,7 +196,7 @@ const THEMES = {
     greens: ["#2f3d33", "#35473a", "#283429"],
     hills: ["#25212c", "#2c2733"],
     water: (x, z, m) => z > 225 - m,
-    build({ inst, dummy, rand, box, free, scatter, blocked, segs, at, n, W, V }) {
+    build({ lite, inst, dummy, rand, box, free, scatter, blocked, segs, at, n, W, V }) {
       water("#1d2a3a", 0, 1225, 3000, 2000);
       const quay = new THREE.Mesh(new THREE.BoxGeometry(3000, 1.2, 4), mat("#5a524a"));
       quay.position.set(0, 0, 225);
@@ -224,7 +224,7 @@ const THEMES = {
         crane.add(tip);
       }
       // Containerstapel
-      const stacks = scatter(46, 12, (x, z) => z > -10 || x < 0 || x > 360);
+      const stacks = scatter(lite ? 14 : 46, 12, (x, z) => z > -10 || x < 0 || x > 360);
       const boxes = [];
       stacks.forEach(([x, z, k, r]) => {
         const h = 1 + Math.floor(r * 3),
@@ -248,7 +248,7 @@ const THEMES = {
       });
       const winMat = new THREE.MeshLambertMaterial({ map: win, emissive: "#ffffff", emissiveMap: win, emissiveIntensity: 0.9 }),
         roofMat = mat("#2a2630");
-      for (let t = 0, made = 0; made < 7 && t < 300; t++) {
+      for (let t = 0, made = 0; made < (lite ? 3 : 7) && t < 300; t++) {
         const x = box.x0 + rand() * (box.x1 - box.x0),
           z = box.z0 + rand() * (box.z1 - box.z0 - 60);
         if (!free(x, z, 30)) continue;
@@ -344,6 +344,7 @@ let active = false,
   lastBoostUntil = 0,
   raf = 0,
   lastFrame = 0;
+const fps = { time: 0, frames: 0, told: false };
 const keys = { left: 0, right: 0, gas: 0, brake: 0, drift: 0 };
 const meId = () => socket.id;
 const isTouch = () => matchMedia("(pointer:coarse)").matches;
@@ -371,7 +372,6 @@ function ensureRenderer() {
   if (renderer || glFailed) return !!renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch(), powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch() ? 1.25 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     return true;
   } catch {
@@ -493,6 +493,7 @@ function buildScene() {
     W = track.width,
     V = RS.VERGE || 3,
     night = meta.track === "night",
+    lite = !!S.perf?.(),
     rand = rng(track.id),
     info = trackInfo(),
     { segs, n, normals, turn } = info;
@@ -713,7 +714,7 @@ function buildScene() {
     if (RS.nearest(track, { x, z }).distance > W / 2 + V + 1) chevSpots.push([x, z, a, turn[i] > 0 ? -1 : 1]);
   }
   const tireMat = new THREE.MeshLambertMaterial({ color: "#ffffff" });
-  for (let h = 0; h < 3; h++)
+  for (let h = 0; h < (lite ? 1 : 3); h++)
     inst(new THREE.CylinderGeometry(0.55, 0.55, 0.42, 10), tireMat, tireSpots, ([x, z, a]) => {
       dummy.position.set(x, 0.21 + h * 0.42, z);
       dummy.rotation.set(0, a, 0);
@@ -793,9 +794,9 @@ function buildScene() {
       }
     return best && best[2] > r + W / 2 + V + 8 ? best : null;
   };
-  T.build?.({ scene, inst, dummy, col, mat, rand, box, cx, cz, at, free, scatter, blocked, openSpot, W, V, n, segs });
+  T.build?.({ lite, scene, inst, dummy, col, mat, rand, box, cx, cz, at, free, scatter, blocked, openSpot, W, V, n, segs });
   // Bäume: Nadel- und Laubbäume in Grüntönen
-  const trees = scatter(T.trees ?? 260, 9);
+  const trees = scatter(Math.round((T.trees ?? 260) * (lite ? 0.3 : 1)), 9);
   const pines = trees.filter((t) => t[3] < T.pine),
     leafy = trees.filter((t) => t[3] >= T.pine);
   const leafMat = new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: true });
@@ -818,19 +819,19 @@ function buildScene() {
     dummy.scale.setScalar(k);
   });
   // Büsche und Steine nah an der Strecke
-  inst(new THREE.IcosahedronGeometry(1, 0), leafMat, scatter(T.bushes ?? 160, 5), ([x, z, k, r]) => {
+  if (!lite) inst(new THREE.IcosahedronGeometry(1, 0), leafMat, scatter(T.bushes ?? 160, 5), ([x, z, k, r]) => {
     dummy.position.set(x, 0.5 * k, z);
     dummy.rotation.set(r, r * 4, 0);
     dummy.scale.set(1.3 * k, 0.8 * k, 1.1 * k);
   }, (t, k) => greens[(k + 3) % greens.length]);
-  inst(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: true }), scatter(70, 6), ([x, z, k, r]) => {
+  if (!lite) inst(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: true }), scatter(70, 6), ([x, z, k, r]) => {
     dummy.position.set(x, 0.3 * k, z);
     dummy.rotation.set(r * 2, r * 6, r);
     dummy.scale.set(1.4 * k, 0.8 * k, 1.1 * k);
   }, (t, k) => (k % 2 ? "#9a948b" : "#b3ada3"));
   // Hügel am Horizont
   const hills = [];
-  for (let k = 0; k < 22; k++) {
+  for (let k = 0; k < (lite ? 10 : 22); k++) {
     const a = (k / 22) * Math.PI * 2 + rand() * 0.2,
       r = 520 + rand() * 160;
     const x = cx + Math.cos(a) * r,
@@ -842,7 +843,7 @@ function buildScene() {
     dummy.scale.set(k * 1.6, k * 0.75, k * 1.3);
   }, (t, k) => T.hills[k % T.hills.length]);
   // Wolken
-  if (!night) {
+  if (!night && !lite) {
     const puffs = [];
     for (let k = 0; k < 14; k++) {
       const a = rand() * Math.PI * 2,
@@ -1255,6 +1256,12 @@ function stop() {
 }
 S.on("room", sync);
 S.on("left", () => active && stop());
+// Leistungsmodus umgeschaltet: Landschaft neu aufbauen
+S.on("perf", () => {
+  if (!active || !renderer) return;
+  buildScene();
+  resize();
+});
 S.on("state", (packet) => {
   if (!active || packet?.roundId !== roundId || !packet.data?.players) return;
   snaps.push({ at: performance.now(), serverNow: packet.serverNow, data: packet.data });
@@ -1267,6 +1274,8 @@ function resize() {
   const w = innerWidth,
     h = innerHeight;
   if (renderer) {
+    // Leistungsmodus: weniger Pixel
+    renderer.setPixelRatio(S.perf?.() ? Math.min(1, (devicePixelRatio || 1) * 0.75) : Math.min(devicePixelRatio || 1, isTouch() ? 1.25 : 1.5));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -1427,6 +1436,18 @@ function frame(t) {
   if (!active) return;
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.05, (t - lastFrame) / 1000);
+  // Ruckelt es dauerhaft, einmal auf den Leistungsmodus hinweisen
+  if (t - lastFrame < 500) {
+    fps.time += t - lastFrame;
+    fps.frames++;
+  }
+  if (fps.time > 5000) {
+    if (!fps.told && !S.perf?.() && fps.frames / (fps.time / 1000) < 28 && racing()) {
+      fps.told = true;
+      S.toast("Ruckelt es? Im Menü kannst du den Leistungsmodus einschalten.");
+    }
+    fps.time = fps.frames = 0;
+  }
   lastFrame = t;
   const now = logicalNow(),
     room = S.room,

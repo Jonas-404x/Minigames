@@ -102,6 +102,7 @@
   }
   S.on("room", sync);
   S.on("left", stop);
+  S.on("perf", () => resize());
   S.on("state", (packet) => {
     if (!active || packet?.roundId !== roundId || !packet.data) return;
     const s = { at: performance.now(), serverNow: packet.serverNow, data: packet.data };
@@ -403,7 +404,7 @@
     ox = 0,
     oy = 0;
   function resize() {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = S.perf?.() ? 1 : Math.min(2, devicePixelRatio || 1);
     cw = canvas.clientWidth;
     ch = canvas.clientHeight;
     canvas.width = Math.round(cw * dpr);

@@ -564,6 +564,14 @@ body.is-touch .abil{display:none}
 .gmenu:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 body.in-game .gmenu,body:has(.reslayer:not([hidden])) .gmenu{display:inline-flex}
 body.in-game .hud{padding-left:112px}
+.perfrow{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;border:0;border-radius:14px;background:var(--board-2);color:var(--ink);padding:12px 14px;margin:4px 0 12px;font:inherit;cursor:pointer}
+.perfrow b{display:block;font-weight:600}
+.perfrow small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
+.perfrow .tog{flex:none;width:42px;height:26px;border-radius:99px;background:var(--board-3);position:relative}
+.perfrow .tog i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:translate .2s var(--ease)}
+.perfrow[aria-pressed="true"] .tog{background:var(--teal)}
+.perfrow[aria-pressed="true"] .tog i{translate:16px 0}
+.perfrow:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .gm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .reslayer{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:rgb(34 24 18/.94);backdrop-filter:blur(6px);color:var(--cream);padding:64px 16px 16px;overflow:auto;opacity:0;transition:opacity .35s ease-out}
 .reslayer.on{opacity:1}
