@@ -84,6 +84,7 @@
     lastClose = false,
     lastTick = -1,
     queue = [],
+    resyncAt = 0,
     sentAt = 0,
     dirty = true;
   const player = (id) => S.room?.players.find((p) => p.id === id);
@@ -188,7 +189,11 @@
     const before = strokes.length;
     if (v.strokeOffset <= strokes.length) {
       strokes.length = v.strokeOffset;
-      strokes.push(...v.strokes);
+      for (const s of v.strokes) strokes.push(s);
+    } else if (performance.now() - resyncAt > 900) {
+      // Es fehlen Striche dazwischen: den ganzen Stand anfordern
+      resyncAt = performance.now();
+      socket.emit("input", { roundId, action: "resync" });
     }
     const added = strokes.length - before;
     if (added > 0 && pending.length && v.drawer === meId()) pending.splice(0, Math.min(pending.length, added));
@@ -296,18 +301,16 @@
     const r = canvas.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   }
-  // Höchstens ~45 Striche pro Sekunde senden (Server erlaubt 120 Pakete/s)
+  // Striche gebündelt senden, höchstens ~30 Pakete pro Sekunde
   function send(s) {
     pending.push(s);
     queue.push(s);
     flush();
   }
   function flush() {
-    while (queue.length && performance.now() - sentAt >= 22) {
-      const s = queue.shift();
-      socket.emit("input", { roundId, action: "stroke", points: s.slice(0, 4), color: s[4], size: s[5] });
-      sentAt = performance.now();
-    }
+    if (!queue.length || performance.now() - sentAt < 33) return;
+    socket.emit("input", { roundId, action: "stroke", strokes: queue.splice(0, 60) });
+    sentAt = performance.now();
   }
   const curColor = () => (erasing ? 9 : color);
   const curSize = () => (erasing ? Math.max(14, SIZES[sizeI] * 1.6) : SIZES[sizeI]);

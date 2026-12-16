@@ -501,7 +501,7 @@ function createArcade({
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server, {
-    maxHttpBufferSize: 128 * 1024,
+    maxHttpBufferSize: 1024 * 1024, // volle Zeichnungen sind bis zu 400 KB groß
     connectionStateRecovery: {
       maxDisconnectionDuration: 60000,
       skipMiddlewares: false,
@@ -1067,6 +1067,34 @@ function createArcade({
     broadcastSnapshot(room, clock());
     broadcastRoom(room);
   }
+  // Fertige Zeichnungen gehen einmal pro Spieler als eigenes Ereignis raus. Im Spielstand,
+  // der 20-mal pro Sekunde kommt, steht nur noch ein Verweis darauf (drawingRef).
+  const drawingIds = new WeakMap();
+  let drawingCount = 0;
+  function withoutDrawings(value, deliver) {
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value)) return value.map((v) => withoutDrawings(v, deliver));
+    if (Array.isArray(value.strokes)) {
+      if (!drawingIds.has(value)) drawingIds.set(value, ++drawingCount);
+      const id = drawingIds.get(value);
+      deliver(id, value);
+      return { drawingRef: id };
+    }
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withoutDrawings(v, deliver)]));
+  }
+  function slimState(r, to, data) {
+    r.drawingsSent ||= new Map();
+    const first = !r.drawingsSent.has(to);
+    if (first) r.drawingsSent.set(to, new Set());
+    const sent = r.drawingsSent.get(to);
+    // Den eigenen Entwurf braucht nur, wer neu verbunden ist
+    if (!first && data.ownDraft) data = { ...data, ownDraft: null };
+    return withoutDrawings(data, (id, drawing) => {
+      if (sent.has(id)) return;
+      sent.add(id);
+      io.to(to).emit("drawing", { roundId: r.id, id, drawing });
+    });
+  }
   function broadcastSnapshot(room, now) {
     if (!room.round) return;
     const r = room.round;
@@ -1078,11 +1106,18 @@ function createArcade({
       data: GAMES[r.game].view(r.state, gameNow(r, now), id),
     });
     if (GAMES[r.game].private) {
-      for (const id of room.players.keys())
-        io.to(id).volatile.emit(
-          "state",
-          packet(r.connected.has(id) ? id : null),
-        );
+      for (const id of room.players.keys()) {
+        const p = packet(r.connected.has(id) ? id : null);
+        if (r.game !== "telephone" && r.game !== "faker") {
+          io.to(id).volatile.emit("state", p);
+          continue;
+        }
+        // Direkt nach einer Zeichnung ist die Leitung belegt: diesen Stand nicht verwerfen
+        const before = r.drawingsSent?.get(id)?.size || 0;
+        p.data = slimState(r, id, p.data);
+        const to = io.to(id);
+        (r.drawingsSent.get(id).size > before ? to : to.volatile).emit("state", p);
+      }
     } else io.to(room.code).volatile.emit("state", packet(null));
   }
 

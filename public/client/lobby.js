@@ -97,6 +97,15 @@
   let joining = false;
   async function enterLobby(action) {
     if (joining) return;
+    if (A.cached) {
+      // Anmeldung wird noch geprüft: kurz warten, sonst wäre man als Gast drin
+      joining = true;
+      const wait = action === "join" ? $("joinBtn") : $("create");
+      wait.classList.add("busy");
+      await Promise.race([A.ready, new Promise((r) => setTimeout(r, 8000))]);
+      wait.classList.remove("busy");
+      joining = false;
+    }
     const name = lobbyName();
     if (!name) return;
     const payload = { action, name, avatar: A.avatarPayload() };
@@ -128,8 +137,9 @@
     const f = A.figure();
     $("homeFig").innerHTML = FIG.svg(f, 40, { ring: "#3a2b20" });
     $("sideFig").innerHTML = FIG.svg(f, 46, { ring: "#3a2b20" });
-    nameInput.readOnly = !!A.profile;
-    if (A.profile) nameInput.value = A.profile.username;
+    const shown = A.profile || A.cached;
+    nameInput.readOnly = !!shown;
+    if (shown) nameInput.value = shown.username;
     $("sideName").textContent = S.me()?.name || (A.profile ? A.profile.username : nameInput.value || "Du");
   }
   S.on("account", () => {

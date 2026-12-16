@@ -7,7 +7,7 @@
   "use strict";
   const width = 900,
     height = 500,
-    limit = 700;
+    limit = 12000;
   const colors = [
     "#18212d",
     "#f5f0df",
@@ -56,13 +56,17 @@
     }
     return { width, height, strokes };
   }
-  function paint(ctx, drawing, w = width, h = height) {
+  // from > 0 malt nur die neuen Striche dazu, ohne das Blatt zu leeren
+  function paint(ctx, drawing, w = width, h = height, from = 0) {
     ctx.save();
     ctx.scale(w / width, h / height);
-    ctx.fillStyle = colors[1];
-    ctx.fillRect(0, 0, width, height);
+    if (!from) {
+      ctx.fillStyle = colors[1];
+      ctx.fillRect(0, 0, width, height);
+    }
     ctx.lineCap = ctx.lineJoin = "round";
-    for (const [x, y, xx, yy, color, size] of drawing.strokes) {
+    for (let n = from; n < drawing.strokes.length; n++) {
+      const [x, y, xx, yy, color, size] = drawing.strokes[n];
       ctx.strokeStyle = ctx.fillStyle =
         typeof color === "string" ? color : colors[color];
       ctx.lineWidth = size;

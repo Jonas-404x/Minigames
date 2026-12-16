@@ -203,18 +203,20 @@ function createAccounts(
       bucketPromise = (async () => {
         const { data, error } = await storage.storage.getBucket(bucket);
         if (error) {
+          console.error("Supabase getBucket:", error.status || "", error.message);
           const created = await storage.storage.createBucket(bucket, {
             public: false,
             fileSizeLimit: 500000,
             allowedMimeTypes: ["image/png", "audio/mpeg"],
           });
           if (created.error)
-            throw new Error("Bucket konnte nicht erstellt werden.");
+            throw new Error("createBucket: " + created.error.message);
         } else if (data.public) {
           throw new Error("gig-media muss privat sein.");
         }
       })().catch((e) => {
         bucketPromise = null;
+        console.error("Upload-Bereich:", e.message);
         throw fail(
           "Upload-Bereich konnte nicht vorbereitet werden. Prüfe Supabase-Schlüssel und Bucket-Einstellungen.",
           503,

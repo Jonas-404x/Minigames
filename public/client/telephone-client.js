@@ -218,7 +218,10 @@
   // Entwurf regelmäßig sichern: läuft die Zeit ab, gilt er als Abgabe
   function saveDraft() {
     const rev = view?.kind === "drawing" ? pad.revision : revision;
-    if (!view || view.phase !== "create" || me()?.submitted || rev === sentRev || performance.now() - draftAt < 1200) return;
+    if (!view || view.phase !== "create" || me()?.submitted || rev === sentRev) return;
+    // Große Bilder seltener sichern, kurz vor Schluss aber immer noch einmal
+    const pause = view.until - logicalNow() < 1500 ? 400 : view.kind === "drawing" ? Math.max(1200, pad.count()) : 1200;
+    if (performance.now() - draftAt < pause) return;
     draftAt = performance.now();
     sentRev = rev;
     const base = { roundId, action: "draft", step: view.step, revision: rev + view.step * 100000 };

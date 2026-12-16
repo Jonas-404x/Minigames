@@ -51,7 +51,7 @@ test("Sketch Suspect: bounded freehand vectors are private until discussion and 
   assert.equal(
     GAMES.faker.input(g, "a", {
       action: "submit",
-      drawing: { ...picture, strokes: Array(701).fill(picture.strokes[0]) },
+      drawing: { ...picture, strokes: Array(12001).fill(picture.strokes[0]) },
     }),
     false,
   );

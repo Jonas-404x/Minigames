@@ -66,3 +66,33 @@ test("Malheur: round length covers one 45 s turn per player", () => {
   }
   assert.equal(ended, true);
 });
+
+test("Malheur: ein ganz ausgemaltes Blatt passt, Striche kommen gebündelt und lückenlos an", () => {
+  const { GAMES } = require("../server"),
+    game = GAMES.draw,
+    g = game.init(["a", "b"], 1000),
+    drawer = g.ids[g.turn],
+    other = g.ids.find((id) => id !== drawer);
+  let got = [];
+  const look = (now) => {
+    const v = game.view(g, now, other);
+    assert.ok(v.strokeOffset <= got.length, "keine Lücke");
+    got.length = v.strokeOffset;
+    got.push(...v.strokes);
+  };
+  let now = 1100;
+  for (let i = 0; i < 150; i++) {
+    const strokes = Array.from({ length: 60 }, (_, k) => [k, i, k + 5, i, 1, 8]);
+    assert.equal(game.input(g, drawer, { action: "stroke", strokes }, now), true);
+    look((now += 50));
+  }
+  assert.equal(got.length, 9000);
+  assert.deepEqual(got, g.strokes);
+  // Ein neuer Zuschauer bekommt sofort alles, danach ist der Dauerstrom klein
+  now += 2000;
+  look(now);
+  look((now += 600));
+  look((now += 600));
+  assert.ok(game.view(g, now + 50, other).strokes.length < 200);
+  assert.equal(game.input(g, drawer, { action: "stroke", strokes: [[1, 2, 3]] }, now), false);
+});
