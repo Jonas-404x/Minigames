@@ -154,7 +154,26 @@
     S.room = room;
     S.emit("room", room, before);
   });
-  socket.on("state", (packet) => S.emit("state", packet));
+  // Fertige Zeichnungen kommen einmal einzeln; der Spielstand verweist nur darauf (drawingRef)
+  const drawings = { roundId: null, map: new Map() };
+  socket.on("drawing", (d) => {
+    if (d.roundId !== drawings.roundId) {
+      drawings.roundId = d.roundId;
+      drawings.map.clear();
+    }
+    drawings.map.set(d.id, d.drawing);
+  });
+  function fillDrawings(v) {
+    if (!v || typeof v !== "object") return v;
+    if (v.drawingRef) return drawings.map.get(v.drawingRef) || null;
+    for (const k in v) if (v[k] && typeof v[k] === "object") v[k] = fillDrawings(v[k]);
+    return v;
+  }
+  socket.on("state", (packet) => {
+    const game = S.room?.round?.game;
+    if (game === "telephone" || game === "faker") fillDrawings(packet.data);
+    S.emit("state", packet);
+  });
   socket.on("resume:failed", (r) => {
     S.room = null;
     S.emit("left");

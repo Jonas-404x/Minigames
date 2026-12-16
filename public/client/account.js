@@ -9,6 +9,19 @@
 
   const A = { config: null, auth: null, user: null, profile: null, busy: false, registering: false };
   S.account = A;
+  // Letzter Stand nur für die Anzeige, bis die echte Anmeldung geprüft ist. Keine Zugangsdaten.
+  const CACHE = "gig-account-view";
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE) || "null");
+    if (c?.username) A.cached = c;
+  } catch {}
+  function remember(p) {
+    A.cached = null;
+    try {
+      if (p) localStorage.setItem(CACHE, JSON.stringify({ username: p.username, coins: p.coins, figure: G.figure(p.avatar?.figure, p) }));
+      else localStorage.removeItem(CACHE);
+    } catch {}
+  }
 
   /* ---------- Figur ---------- */
   function loadLocalFigure() {
@@ -20,7 +33,7 @@
     }
   }
   let guestFigure = loadLocalFigure();
-  A.figure = () => (A.profile ? G.figure(A.profile.avatar?.figure, A.profile) : guestFigure);
+  A.figure = () => (A.profile ? G.figure(A.profile.avatar?.figure, A.profile) : A.cached ? G.figure(A.cached.figure, null) : guestFigure);
   A.owns = (slot, value) => G.ownsPart(A.profile, slot, value);
   // Was an den Server geht, wenn man einer Lobby beitritt oder die Figur ändert.
   A.avatarPayload = () => (A.profile ? { ...(A.profile.avatar || {}), figure: A.figure() } : { figure: guestFigure });
@@ -93,6 +106,7 @@
   async function adopt(p, quiet) {
     const had = !!A.profile;
     A.profile = p || null;
+    remember(p);
     if (p && !quiet) await syncSocket();
     S.emit("account", { fresh: !had && !!p });
   }
@@ -120,6 +134,7 @@
   socket.on("account:reward", (r) => {
     if (!A.profile || r?.profile?.uid !== A.profile.uid) return;
     A.profile = r.profile;
+    remember(r.profile);
     S.emit("account", {});
     toast("+" + r.coins + " GiG-Coins · gespeichert");
     SFX.coin();
@@ -132,7 +147,10 @@
   A.ready = (async () => {
     try {
       A.config = await (await fetch("/api/config")).json();
-      if (!A.config.enabled) return S.emit("account", {});
+      if (!A.config.enabled) {
+        A.cached = null;
+        return S.emit("account", {});
+      }
       const app = GiGFirebase.initializeApp(A.config.firebase);
       A.auth = GiGFirebase.getAuth(app);
       A.auth.languageCode = "de";
@@ -143,13 +161,19 @@
           A.user = user;
           try {
             if (A.registering) return;
-            if (user) await refreshAccount();
+            // Schon bestätigt: gleich das Profil holen, ohne zwei zusätzliche Firebase-Anfragen
+            if (user?.emailVerified) await loadProfile();
+            else if (user) await refreshAccount();
             else await adopt(null);
           } catch (e) {
             toast(errorText(e), true);
           } finally {
             if (first) {
               first = false;
+              if (A.cached) {
+                A.cached = null; // Anmeldung nicht bestätigt: wieder als Gast zeigen
+                S.emit("account", {});
+              }
               resolve();
             }
             if (dlg.current === "account") openAccount(tab);
@@ -157,6 +181,7 @@
         });
       });
     } catch {
+      A.cached = null;
       S.emit("account", {});
     }
   })();
@@ -540,8 +565,9 @@
   /* ---------- Kontoknopf oben ---------- */
   function paintAccountSlots() {
     document.querySelectorAll("[data-account-slot]").forEach((slot) => {
-      if (A.profile) {
-        slot.innerHTML = `<button class="acct" type="button" data-acct>${FIG.svg(A.figure(), 26)}<span><b>${esc(A.profile.username)}</b><small><span class="token"></span><span class="num">${fmt(coinsOf())}</span></small></span></button>`;
+      const shown = A.profile || A.cached;
+      if (shown) {
+        slot.innerHTML = `<button class="acct" type="button" data-acct>${FIG.svg(A.figure(), 26)}<span><b>${esc(shown.username)}</b><small><span class="token"></span><span class="num">${fmt(Number(shown.coins) || 0)}</span></small></span></button>`;
       } else if (slot.closest(".lobby")) {
         slot.innerHTML = `<button class="btn small quiet" type="button" data-login>Anmelden</button>`;
       } else {
@@ -550,7 +576,7 @@
     });
   }
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-acct]")) openAccount("profile");
+    if (e.target.closest("[data-acct]")) A.cached ? A.ready.then(() => openAccount()) : openAccount("profile");
     else if (e.target.closest("[data-login]")) openAccount("login");
     else if (e.target.closest("[data-register]")) openAccount("register");
   });

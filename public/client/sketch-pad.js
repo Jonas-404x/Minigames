@@ -47,7 +47,9 @@
       color = 0,
       sizeI = 1,
       erasing = false,
-      revision = 0;
+      revision = 0,
+      painted = 0, // so viele Striche sind schon auf dem Blatt
+      via = []; // Zwischenpunkte des zusammengefassten letzten Strichs
     const can = () => (opts.canDraw ? opts.canDraw() : true);
     function size() {
       const r = paper.getBoundingClientRect();
@@ -59,12 +61,14 @@
         canvas.width = w;
         canvas.height = h;
       }
+      painted = 0;
       draw();
     }
     function draw() {
       if (!canvas.width) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      SK.paint(ctx, { strokes }, canvas.width, canvas.height);
+      SK.paint(ctx, { strokes }, canvas.width, canvas.height, painted);
+      painted = strokes.length;
       ink.style.transform = `scaleX(${1 - strokes.length / SK.limit})`;
       host.classList.toggle("low", strokes.length > SK.limit * 0.85);
     }
@@ -78,8 +82,30 @@
       const r = canvas.getBoundingClientRect();
       return { x: Math.max(0, Math.min(W, ((e.clientX - r.left) / r.width) * W)), y: Math.max(0, Math.min(H, ((e.clientY - r.top) / r.height) * H)) };
     };
+    // Gerade weitergezogen: den letzten Strich verlängern statt einen neuen anzulegen
+    function extend(b) {
+      const s = lines.at(-1) && strokes.at(-1);
+      if (!s || via.length > 60) return false;
+      const dx = b.x - s[0],
+        dy = b.y - s[1],
+        len = Math.hypot(dx, dy),
+        old = Math.hypot(s[2] - s[0], s[3] - s[1]);
+      if (!old || len <= old) return false;
+      const mids = [...via, [s[2], s[3]]];
+      if (mids.some(([x, y]) => Math.abs((x - s[0]) * dy - (y - s[1]) * dx) / len > 0.9)) return false;
+      via = mids;
+      s[2] = Math.round(b.x);
+      s[3] = Math.round(b.y);
+      painted = Math.min(painted, strokes.length - 1);
+      return true;
+    }
     function seg(a, b) {
+      if (extend(b)) {
+        revision++;
+        return true;
+      }
       if (strokes.length >= SK.limit) return false;
+      via = [];
       strokes.push([Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y), erasing ? PAPER : COLORS[color], erasing ? Math.max(14, Math.round(SIZES[sizeI] * 1.6)) : SIZES[sizeI]]);
       lines[lines.length - 1]++;
       revision++;
@@ -123,6 +149,7 @@
       const n = lines.pop();
       if (!n) return;
       strokes.length -= n;
+      painted = 0;
       revision++;
       draw();
     }
@@ -164,11 +191,13 @@
       set(value) {
         strokes = value?.strokes ? value.strokes.map((s) => [...s]) : [];
         lines = strokes.length ? [strokes.length] : [];
+        painted = 0;
         draw();
       },
       reset() {
         strokes = [];
         lines = [];
+        painted = 0;
         pen = null;
         erasing = false;
         revision = 0;

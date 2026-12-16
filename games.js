@@ -85,6 +85,7 @@ const WORDS = [
   "Zirkuszelt",
   "Ufo",
 ];
+const MAX_STROKES = 12000; // reicht, um das ganze Blatt mehrfach auszumalen
 function drawingPixels(strokes) {
   const pixels = Array(256).fill(0),
     colors = [6, 4, 8, 5, 3, 6, 9, 1, 1, 1];
@@ -129,6 +130,7 @@ function nextDrawing(g, now) {
   g.turnStart = now;
   g.turnEnds = now + DRAW_MS;
   g.strokes = [];
+  g.marks = null;
   g.guessed = [];
   g.paintAt = {};
   g.close = {};
@@ -181,21 +183,29 @@ const draw = {
   input(g, id, input, now) {
     if (g.phase !== "drawing") return false;
     if (input.action === "stroke" && id === g.ids[g.turn]) {
+      // Ein Strich (points) oder mehrere gebündelt (strokes: [x1, y1, x2, y2, Farbe, Größe])
+      const list = Array.isArray(input.strokes)
+        ? input.strokes
+        : [[...(Array.isArray(input.points) ? input.points : []), input.color, input.size]];
       if (
-        !Array.isArray(input.points) ||
-        input.points.length !== 4 ||
-        !input.points.every(number) ||
-        g.strokes.length >= 1600
+        !list.length ||
+        list.length > 60 ||
+        g.strokes.length + list.length > MAX_STROKES ||
+        !list.every((s) => Array.isArray(s) && s.length === 6 && s.slice(0, 4).every(number))
       )
         return false;
-      const pts = input.points.map((v, i) =>
-        Math.round(clamp(v, 0, i % 2 ? 500 : 900)),
-      );
-      const color = Number.isInteger(input.color)
-          ? clamp(input.color, 0, 9)
-          : 0,
-        size = number(input.size) ? clamp(input.size, 2, 22) : 5;
-      g.strokes.push([...pts, color, size]);
+      for (const s of list)
+        g.strokes.push([
+          ...s.slice(0, 4).map((v, i) => Math.round(clamp(v, 0, i % 2 ? 500 : 900))),
+          Number.isInteger(s[4]) ? clamp(s[4], 0, 9) : 0,
+          number(s[5]) ? clamp(s[5], 2, 22) : 5,
+        ]);
+      return true;
+    }
+    // Lücke nach verlorenen Paketen: beim nächsten Stand wieder alle Striche schicken
+    if (input.action === "resync" && g.paintAt[id] !== undefined) {
+      if (now - g.paintAt[id] < 700) return false;
+      delete g.paintAt[id];
       return true;
     }
     if (input.action === "choose" && id === g.ids[g.turn]) {
@@ -213,6 +223,7 @@ const draw = {
     }
     if (input.action === "clear" && id === g.ids[g.turn]) {
       g.strokes = [];
+      g.marks = null;
       g.clearId = (g.clearId || 0) + 1;
       g.paintAt = {};
       return true;
@@ -285,9 +296,13 @@ const draw = {
     return false;
   },
   view(g, now, viewer) {
-    const full = now - (g.paintAt[viewer] || 0) > 800;
+    // Alles nur ab und zu (je voller das Bild, desto seltener), sonst die Striche der letzten Sekunde
+    const size = g.strokes.length,
+      full = now - (g.paintAt[viewer] ?? -Infinity) > clamp(size * 3, 800, 20000);
     if (full) g.paintAt[viewer] = now;
-    const offset = full ? 0 : Math.max(0, g.strokes.length - 120);
+    if (!g.marks || g.marks.new > size) g.marks = { at: now, old: 0, new: 0 };
+    if (now - g.marks.at > 500) g.marks = { at: now, old: g.marks.new, new: size };
+    const offset = full ? 0 : g.marks.old;
     return {
       turn: g.turn,
       drawer: g.ids[g.turn],

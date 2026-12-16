@@ -1220,6 +1220,9 @@ function start(room) {
   track = RS.makeTrack(meta.track);
   theme = THEMES[track.id] || THEMES.coast;
   snaps = [];
+  shown = {};
+  net.off = null;
+  net.delay = 110;
   view = null;
   pred = null;
   lastResetAt = null;
@@ -1266,6 +1269,7 @@ S.on("state", (packet) => {
   if (!active || packet?.roundId !== roundId || !packet.data?.players) return;
   snaps.push({ at: performance.now(), serverNow: packet.serverNow, data: packet.data });
   if (snaps.length > 30) snaps.shift();
+  measureNet();
   view = packet.data;
   reconcile();
 });
@@ -1357,22 +1361,56 @@ function reconcile() {
 }
 
 /* ---------- Andere Wagen: zwischen zwei Ständen gleiten ---------- */
-function interpolated(id) {
-  const t = performance.now() - 110;
-  let a = null,
-    b = null;
-  for (let i = snaps.length - 1; i >= 0; i--)
-    if (snaps[i].at <= t) {
-      a = snaps[i];
-      b = snaps[i + 1] || null;
-      break;
-    }
-  const pa = a?.data.players[id];
+// Gerechnet wird auf der Uhr des Servers, nicht nach Ankunft der Pakete. Kommen Pakete
+// ungleichmäßig an, wächst der Puffer; fehlt eins, fährt der Wagen kurz geradeaus weiter.
+const net = { off: null, delay: 110 };
+let shown = {};
+function measureNet() {
+  let off = -Infinity;
+  for (const s of snaps) off = Math.max(off, s.serverNow - s.at);
+  net.off = net.off === null || Math.abs(off - net.off) > 400 ? off : net.off + (off - net.off) * 0.1;
+  let late = 0;
+  for (const s of snaps) late = Math.max(late, off - (s.serverNow - s.at));
+  const want = Math.max(100, Math.min(320, late + 70));
+  net.delay += (want - net.delay) * (want > net.delay ? 0.25 : 0.02);
+}
+function targetOf(id) {
+  const t = performance.now() + net.off - net.delay;
+  let i = snaps.length - 1;
+  while (i > 0 && snaps[i].serverNow > t) i--;
+  const a = snaps[i],
+    b = snaps[i + 1],
+    pa = a?.data.players[id],
+    pb = b?.data.players[id];
   if (!pa) return snaps.at(-1)?.data.players[id];
-  const pb = b?.data.players[id];
-  if (!pb) return pa;
-  const k = Math.min(1, (t - a.at) / Math.max(1, b.at - a.at));
+  if (!pb) {
+    const ahead = pa.finished ? 0 : Math.max(0, Math.min(0.25, (t - a.serverNow) / 1000));
+    return { ...pa, x: pa.x + (pa.vx || 0) * ahead, z: pa.z + (pa.vz || 0) * ahead };
+  }
+  if (pa.resetAt !== pb.resetAt) return pb;
+  const k = Math.max(0, Math.min(1, (t - a.serverNow) / Math.max(1, b.serverNow - a.serverNow)));
   return { ...pb, x: pa.x + (pb.x - pa.x) * k, z: pa.z + (pb.z - pa.z) * k, heading: pa.heading + RS.wrap(pb.heading - pa.heading) * k };
+}
+function interpolated(id) {
+  const p = targetOf(id);
+  if (!p) return p;
+  const now = performance.now(),
+    last = shown[id],
+    dt = last ? (now - last.at) / 1000 : 1;
+  let { x, z, heading } = p;
+  if (last && dt < 0.25 && last.resetAt === p.resetAt) {
+    const ex = last.x + (p.vx || 0) * dt,
+      ez = last.z + (p.vz || 0) * dt;
+    // Kleine Abweichungen weich ausgleichen, nur echte Sprünge übernehmen
+    if (Math.hypot(x - ex, z - ez) < 14) {
+      const k = 1 - Math.exp(-dt * 12);
+      x = ex + (x - ex) * k;
+      z = ez + (z - ez) * k;
+      heading = last.heading + RS.wrap(heading - last.heading) * (1 - Math.exp(-dt * 18));
+    }
+  }
+  shown[id] = { x, z, heading, at: now, resetAt: p.resetAt };
+  return { ...p, x, z, heading };
 }
 
 /* ---------- Motor-Klang ---------- */

@@ -143,6 +143,8 @@ test("Relay Socket.IO: a draft survives time expiry, is delivered remotely and r
   const h = await setup(t),
     a = await h.connect("alice"),
     b = await h.connect("bob");
+  const pictures = [];
+  b.on("drawing", (p) => pictures.push(p));
   await call(a, "lobby", { action: "create", name: "Alice" });
   await until(() => a.room);
   await call(b, "lobby", { action: "join", name: "Bobby", code: a.room.code });
@@ -180,7 +182,12 @@ test("Relay Socket.IO: a draft survives time expiry, is delivered remotely and r
   );
   h.step(35001);
   await until(() => b.snapshot?.data.step === 2);
-  assert.deepEqual(b.snapshot.data.task.value, d);
+  // Das Bild kommt einmal als eigenes Ereignis, der Spielstand verweist nur darauf
+  const ref = b.snapshot.data.task.value.drawingRef;
+  assert.ok(ref);
+  assert.deepEqual(pictures.find((p) => p.id === ref).drawing, d);
+  h.step(35101);
+  assert.equal(pictures.filter((p) => p.id === ref).length, 1);
   assert.equal(b.snapshot.data.task.automatic, true);
   assert.equal(
     (
