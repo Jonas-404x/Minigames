@@ -1163,3 +1163,19 @@ test("Badge metadata handles guests and gates every creator-only cosmetic", () =
     false,
   );
 });
+
+// Drift uses the same verified UID without modifying the existing GiG profile.
+test("Drift cloud garage is isolated per verified GiG account", async t => {
+  const { api, store } = await setup(t);
+  await api("/api/register", "POST", { username: "Alice" }, "alice");
+  await api("/api/register", "POST", { username: "Bob" }, "bob");
+  assert.equal((await api("/api/drift", "GET", undefined, "unverified")).status, 403);
+  assert.equal((await api("/api/drift", "GET", undefined, "alice")).data.drift, null);
+  const saved = await api("/api/drift","POST",{ uid:"bob", car:"m3", looks:{m3:{paint:"#123456", lift:100}}, best:{city:3400} },"alice");
+  assert.equal(saved.status,200); assert.equal(saved.data.drift.looks.m3.lift,6);
+  assert.equal((await api("/api/drift","GET",undefined,"bob")).data.drift,null);
+  const got = await api("/api/drift","GET",undefined,"alice");
+  assert.equal(got.data.profile.username,"Alice"); assert.equal(got.data.drift.best.city,3400);
+  assert.equal(store.data.get("gigPlayers/alice").coins,50);
+});
+

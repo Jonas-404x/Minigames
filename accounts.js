@@ -1224,6 +1224,7 @@ function createAccounts(
     clean,
     audit: developer.audit,
   });
+  require("./drift-account")({ app, db, api, user, get, fail });
   app.use("/api", (err, req, res, next) => {
     if (!err) return next();
     res.status(err.status || 400).json({
