@@ -1,7 +1,6 @@
 "use strict";
 const express = require("express");
-const TUNE = require("./drift-tune");
-const CARS = TUNE.CARS;
+const CARS = ["s15", "sx180", "ae86", "rx7", "r34", "m3", "lp770"];
 const TRACKS = ["city", "yard", "wangan", "touge"];
 const object = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 const color = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
@@ -41,18 +40,27 @@ function mergeStats(old, input) {
   out[input.dev] = mergeDevice(out[input.dev], input);
   return out;
 }
+/* Aussehen eines Autos: geprueft wird nur die Form, nicht welche Teile es gibt. Das weiss allein das Spiel, es prueft beim Laden
+   selbst (TUNE.clean). So bleiben neue Felgen, Designs und Teile erhalten, ohne dass dieser Server sie kennen muss. */
+const FIELDS = 120, TEXT = 40, RESERVED = ["constructor", "prototype", "car"];
+function mergeLook(prev, next) {
+  const out = {};
+  for (const part of [object(prev), object(next)])
+    for (const [k, v] of Object.entries(part)) {
+      if (!/^[a-z][a-zA-Z0-9]{0,15}$/.test(k) || RESERVED.includes(k) || (!(k in out) && Object.keys(out).length >= FIELDS)) continue;
+      if (k === "paint" || k === "rim") { if (color(v)) out[k] = v.toLowerCase(); }
+      else if (v === null || typeof v === "boolean" || (typeof v === "number" && Math.abs(v) <= 1e6)) out[k] = v;
+      else if (typeof v === "string" && v.length <= TEXT && !/[\u0000-\u001f<>&"'`]/.test(v)) out[k] = v;
+    }
+  return out;
+}
 function mergeDrift(old, input) {
   old = object(old); input = object(input);
   const looks = {}, best = {};
   for (const id of CARS) {
     const prev = object(object(old.looks)[id]), next = object(object(input.looks)[id]);
     if (Object.keys(prev).length || Object.keys(next).length) {
-      const look = TUNE.clean(next, id, TUNE.clean(prev, id));
-      for (const k of ["paint", "rim"]) {
-        const v = color(next[k]) ? next[k] : prev[k];
-        if (color(v)) look[k] = v.toLowerCase();
-      }
-      looks[id] = look;
+      looks[id] = mergeLook(prev, next);
     }
   }
   for (const id of TRACKS) {
