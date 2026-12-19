@@ -18,11 +18,24 @@
       tow: ["Abschlepphaken", [["", "Ohne"], ["tow_hook", "Ring"]]],
       banner: ["Scheibenstreifen", [["", "Ohne"], ["走り屋", "走り屋"], ["夜走り", "夜走り"], ["ドリフト", "ドリフト"], ["極", "極"]]],
     },
+    // Im Original mit Carbonhaube, Splitter und Flügel: hier Serie, alles zum Selberanbauen
+    r34: {
+      hood: ["Motorhaube", [["", "Wagenfarbe"], ["carbon", "Carbon"]]],
+      front: ["Frontlippe", [["", "Ohne"], ["front_lip", "Lippe"], ["front_race", "Splitter"]]],
+      canards: ["Canards", [["", "Ohne"], ["canards", "Doppelt"]]],
+      side: ["Seitenschweller", [["", "Ohne"], ["side_blade", "Klinge"]]],
+      wing: ["Heckflügel", [["", "Ohne"], ["wing_duck", "Entenbürzel"], ["wing_gt", "GT-Flügel"]]],
+      exhaust: ["Auspuff", [["", "Serie"], ["exhaust_cannon", "Kanone"]]],
+      tow: ["Abschlepphaken", [["", "Ohne"], ["tow_hook", "Ring"]]],
+      banner: ["Scheibenstreifen", [["", "Ohne"], ["走り屋", "走り屋"], ["夜走り", "夜走り"], ["ドリフト", "ドリフト"], ["極", "極"]]],
+    },
   };
   // Licht unter dem Auto: Ablauf und welche Seiten leuchten
   const GLOWP = [["still", "Dauerlicht"], ["pulse", "Atmen"], ["run", "Lauflicht"], ["cycle", "Farbwechsel"], ["split", "Zweifarbig"], ["rainbow", "Regenbogen"], ["rev", "Drehzahl"], ["flash", "Blitz"]];
   const GLOWZ = [["front", "Vorne"], ["side", "Seiten"], ["rear", "Hinten"]];
   const FINISH = [["paint", "Wagenfarbe"], ["carbon", "Carbon"], ["black", "Schwarz"]];
+  // Lackarten gibt es nur mit Konto, siehe PERKS in account.js
+  const COATS = [["", "Glanz"], ["satin", "Seidenmatt"], ["pearl", "Perlglanz"], ["chrome", "Chrom"]];
   const STROBE = [["", "Ohne"], ["head", "Scheinwerfer"], ["bay", "Motorraum"], ["grill", "Grill"]];
   const PATTERN = [["wig", "Wechsel"], ["twin", "Doppelblitz"], ["storm", "Gewitter"]];
   const PLATES = [["orig", "Original"], ["jp", "Japan weiß"], ["kei", "Japan gelb"], ["biz", "Japan grün"], ["black", "Japan schwarz"], ["eu", "Deutschland"]];
@@ -32,8 +45,8 @@
   // Grenzen: Höhe und Spur in cm, Sturz in Grad. null = wie im Modell
   const RANGE = { lift: [-4, 6], track: [0, 4], camF: [0, 12], camR: [0, 10], glowS: [0.5, 3], glowI: [0.5, 2] };
   const BASE = {
-    wheel: "orig", lift: 0, track: 0, camF: null, camR: null,
-    front: "", canards: "", side: "", wing: "", rear: "", exhaust: "", tow: "", banner: "", bannerC: "#e8452a", finish: "paint",
+    coat: "", wheel: "orig", lift: 0, track: 0, camF: null, camR: null,
+    hood: "", front: "", canards: "", side: "", wing: "", rear: "", exhaust: "", tow: "", banner: "", bannerC: "#e8452a", finish: "paint",
     glow: "", glow2: "#2a5cff", glowP: "still", glowS: 1, glowI: 1, glowZ: "front,side,rear", strobe: "", strobeC: "#ffffff", strobeP: "wig",
     plate: "orig", pArea: "品川", pClass: "330", pKana: "さ", pNum: "8686", pText: "GIG D 15",
   };
@@ -47,12 +60,13 @@
     return o || (v ? d : "");
   };
   /* Blitzer, die es an diesem Auto gibt: Motorraum und Grill brauchen die Bauteile dazu */
-  const strobeOf = (car) => STROBE.filter((e) => e[0] && (e[0] === "head" || PARTS[car]));
+  const strobeOf = (car) => STROBE.filter((e) => e[0] && (e[0] === "head" || (e[0] === "bay" ? car === "s15" : PARTS[car])));
   const keys = (l) => l.map((e) => e[0]);
   const chars = (v, re, n, d) => (typeof v === "string" ? v.toUpperCase().replace(re, "").slice(0, n) : d);
   /* Liefert alle Tuning-Felder; unbekannte oder ungültige Werte fallen auf prev zurück */
   function clean(l, car, prev) {
     const p = { ...BASE, ...prev }, o = { ...BASE }, kit = PARTS[car];
+    o.coat = pick(l.coat, keys(COATS), p.coat);
     o.wheel = pick(l.wheel, WHEELS, p.wheel);
     for (const k of ["lift", "track"]) o[k] = num(l[k], RANGE[k], p[k]);
     for (const k of ["camF", "camR"]) o[k] = l[k] === null ? null : num(l[k], RANGE[k], p[k]);
@@ -83,5 +97,5 @@
   }
   /* Schalter am Auto als Bits: Abblendlicht, Fernlicht, Blinker links und rechts, Blitzer, Unterboden aus, Hupe */
   const LIGHT = { head: 1, high: 2, left: 4, right: 8, strobe: 16, dark: 32, horn: 64 };
-  return { WHEELS, PARTS, FINISH, STROBE, strobeOf, GLOWP, GLOWZ, PATTERN, PLATES, AREAS, KANA, HAS_PLATE, RANGE, BASE, LIGHT, clean };
+  return { WHEELS, PARTS, FINISH, COATS, STROBE, strobeOf, GLOWP, GLOWZ, PATTERN, PLATES, AREAS, KANA, HAS_PLATE, RANGE, BASE, LIGHT, clean };
 });
