@@ -5,7 +5,12 @@
   else root.GiGDriftTune = factory();
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  const WHEELS = ["orig", "s15", "sx180", "ae86", "rx7", "r34", "m3", "lp770"];
+  // Felgen: erst die der Autos, dann die Zubehörfelgen
+  const CARS = ["s15", "sx180", "ae86", "rx7", "r34", "m3", "lp770"];
+  const RIMS = [["sechs", "Sechsspeiche"], ["tief5", "Fünfstern tief"], ["gitter", "Kreuzspeiche"], ["netz", "Netz tief"], ["stern", "Achtstern"], ["fuenf", "Fünfstern"], ["renn7", "Siebenloch"], ["zehn", "Zehnspeiche"], ["zwanzig", "Zwölfspeiche"], ["retro4", "Vierstern"]];
+  // Designs (Folien): gezeichnet in livery.js
+  const LIV = [["", "Ohne"], ["sticker", "Nur Aufkleber"], ["kaze", "Sturm"], ["nippon", "Sonne"], ["sakura", "Nachtkirsche"], ["team", "Werksteam"], ["nami", "Welle"], ["shuto", "Nachtlinie"], ["bomb", "Stickerbombe"]];
+  const WHEELS = ["orig", ...CARS, ...RIMS.map((e) => e[0])];
   /* Anbauteile je Auto: Feld -> [Name, [[Wert, Name], …]], der erste Wert ist immer „nichts verändert“ */
   const PARTS = {
     s15: {
@@ -45,7 +50,7 @@
   // Grenzen: Höhe und Spur in cm, Sturz in Grad. null = wie im Modell
   const RANGE = { lift: [-4, 6], track: [0, 4], camF: [0, 12], camR: [0, 10], glowS: [0.5, 3], glowI: [0.5, 2] };
   const BASE = {
-    coat: "", wheel: "orig", lift: 0, track: 0, camF: null, camR: null,
+    coat: "", liv: "", livA: "", livB: "", livN: "86", wheel: "orig", lift: 0, track: 0, camF: null, camR: null,
     hood: "", front: "", canards: "", side: "", wing: "", rear: "", exhaust: "", tow: "", banner: "", bannerC: "#e8452a", finish: "paint",
     glow: "", glow2: "#2a5cff", glowP: "still", glowS: 1, glowI: 1, glowZ: "front,side,rear", strobe: "", strobeC: "#ffffff", strobeP: "wig",
     plate: "orig", pArea: "品川", pClass: "330", pKana: "さ", pNum: "8686", pText: "GIG D 15",
@@ -68,6 +73,10 @@
     const p = { ...BASE, ...prev }, o = { ...BASE }, kit = PARTS[car];
     o.coat = pick(l.coat, keys(COATS), p.coat);
     o.wheel = pick(l.wheel, WHEELS, p.wheel);
+    o.liv = pick(l.liv, keys(LIV), p.liv);
+    // Leer heißt: Farben, die zum Design gehören
+    for (const k of ["livA", "livB"]) o[k] = l[k] === "" ? "" : hex(l[k], p[k]);
+    o.livN = chars(l.livN, /[^0-9]/g, 3, p.livN);
     for (const k of ["lift", "track"]) o[k] = num(l[k], RANGE[k], p[k]);
     for (const k of ["camF", "camR"]) o[k] = l[k] === null ? null : num(l[k], RANGE[k], p[k]);
     if (kit) {
@@ -97,5 +106,5 @@
   }
   /* Schalter am Auto als Bits: Abblendlicht, Fernlicht, Blinker links und rechts, Blitzer, Unterboden aus, Hupe */
   const LIGHT = { head: 1, high: 2, left: 4, right: 8, strobe: 16, dark: 32, horn: 64 };
-  return { WHEELS, PARTS, FINISH, COATS, STROBE, strobeOf, GLOWP, GLOWZ, PATTERN, PLATES, AREAS, KANA, HAS_PLATE, RANGE, BASE, LIGHT, clean };
+  return { CARS, RIMS, LIV, WHEELS, PARTS, FINISH, COATS, STROBE, strobeOf, GLOWP, GLOWZ, PATTERN, PLATES, AREAS, KANA, HAS_PLATE, RANGE, BASE, LIGHT, clean };
 });

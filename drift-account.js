@@ -1,7 +1,7 @@
 "use strict";
 const express = require("express");
 const TUNE = require("./drift-tune");
-const CARS = TUNE.WHEELS.filter(id => id !== "orig");
+const CARS = TUNE.CARS;
 const TRACKS = ["city", "yard", "wangan", "touge"];
 const object = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 const color = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
