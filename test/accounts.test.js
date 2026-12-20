@@ -1183,7 +1183,7 @@ test("Race cloud saves use verified profiles, transactions and an isolated UID c
   assert.deepEqual(store.data.get("gigPlayers/alice"), profile);
   assert.equal(store.data.has("gigDriftProfiles/alice"), false);
   assert.equal((await api("/api/race", "POST", { name: "Ignored" })).data.race.name, "Driver");
-  assert.equal((await api("/api/race", "POST", { race: { name: "x".repeat(49 * 1024) } })).status, 413);
+  assert.equal((await api("/api/race", "POST", { race: { name: "x".repeat(161 * 1024) } })).status, 413);
 });
 
 test("Drift cloud garage is isolated per verified GiG account", async t => {
