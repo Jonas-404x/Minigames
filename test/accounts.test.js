@@ -1165,6 +1165,27 @@ test("Badge metadata handles guests and gates every creator-only cosmetic", () =
 });
 
 // Drift uses the same verified UID without modifying the existing GiG profile.
+test("Race cloud saves use verified profiles, transactions and an isolated UID collection", async t => {
+  const { api, store } = await setup(t);
+  assert.equal((await api("/api/race", "GET", undefined, "unverified")).status, 403);
+  assert.equal((await api("/api/race", "GET")).status, 409);
+  await api("/api/register", "POST", { username: "Alice" });
+  await api("/api/register", "POST", { username: "Bob" }, "bob");
+  assert.deepEqual((await api("/api/race")).data, { ok: true, profile: { uid: "alice", username: "Alice" }, race: null });
+  const profile = structuredClone(store.data.get("gigPlayers/alice"));
+  const results = await Promise.all([20000, 15000, 30000].map(ms => api("/api/race", "POST", { uid: "bob", race: { at: 1, name: "Driver", best: { unknown_track: { unknown_car: ms } }, stats: { aaaaaaaaaa: { n: ms } } } })));
+  for (const result of results) assert.equal(result.status, 200);
+  const got = (await api("/api/race")).data;
+  assert.equal(got.race.best.unknown_track.unknown_car, 15000);
+  assert.equal(got.race.stats.aaaaaaaaaa.n, 30000);
+  assert.deepEqual(store.data.get("gigRaceProfiles/alice"), got.race);
+  assert.equal((await api("/api/race", "GET", undefined, "bob")).data.race, null);
+  assert.deepEqual(store.data.get("gigPlayers/alice"), profile);
+  assert.equal(store.data.has("gigDriftProfiles/alice"), false);
+  assert.equal((await api("/api/race", "POST", { name: "Ignored" })).data.race.name, "Driver");
+  assert.equal((await api("/api/race", "POST", { race: { name: "x".repeat(49 * 1024) } })).status, 413);
+});
+
 test("Drift cloud garage is isolated per verified GiG account", async t => {
   const { api, store } = await setup(t);
   await api("/api/register", "POST", { username: "Alice" }, "alice");
