@@ -42,3 +42,15 @@ Automatisch gesicherte Pixel-Relay-Zeichnungen, klarere Freunde und Einladungen,
 ## Update v12.0
 
 Size It Up als verdeckte Multiplayer-Tageschallenge mit 625 Größenvergleichen und einem gewerteten Versuch pro Tag. Dazu ein geschützter Entwicklerbereich für Feedback, Aufgaben, Neuigkeiten, Kontosperren und Wartung, korrigierte Freundedialoge sowie sichtbarere Begleiter in Profil, Lobby und Podium: [Bedienung, Betrieb und Prüfungen](UPDATE-v12.md).
+
+## Gemeinsamer Server für alle GiG-Spiele
+
+Auf Render läuft GiG Games zusammen mit GiG-Drift (`/drift/`) und GiG-Race (`/race/`) in einem Dienst. So reichen die freien Stunden für alle drei. `gig.js` verteilt die Anfragen, `scripts/gig-build.sh` holt beim Bauen die beiden anderen Spiele frisch von GitHub nach `apps/`.
+
+| Render-Feld | Wert |
+|---|---|
+| Build Command | `bash scripts/gig-build.sh` |
+| Start Command | `node gig.js` |
+| Health Check Path | `/health` |
+
+Ein neuer Stand von GiG-Drift oder GiG-Race kommt erst mit dem nächsten Deploy dieses Dienstes online. `node server.js` startet GiG Games weiter allein.
